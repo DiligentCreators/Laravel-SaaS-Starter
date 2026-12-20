@@ -1,0 +1,121 @@
+<?php
+
+namespace App\Http\Controllers\Platform;
+
+use App\Audit\AuditLogger;
+use App\Entitlements\EntitlementManager;
+use App\Enums\TenantStatus;
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Platform\UpdateTenantStatusRequest;
+use App\Models\Membership;
+use App\Models\Team;
+use App\Models\User;
+use Illuminate\Http\RedirectResponse;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class TenantController extends Controller
+{
+    public function __construct(
+        private EntitlementManager $entitlements,
+        private AuditLogger $auditLogger,
+    ) {}
+
+    /**
+     * Display the platform tenant directory.
+     */
+    public function index(): Response
+    {
+        $tenants = Team::query()
+            ->with('plan')
+            ->withCount('members')
+            ->orderBy('name')
+            ->get()
+            ->map(fn (Team $team) => [
+                'id' => $team->id,
+                'name' => $team->name,
+                'slug' => $team->slug,
+                'status' => $team->status->value,
+                'statusLabel' => $team->status->label(),
+                'isPersonal' => $team->is_personal,
+                'plan' => $team->plan?->name,
+                'membersCount' => $team->members_count,
+            ]);
+
+        return Inertia::render('platform/tenants/index', [
+            'tenants' => $tenants,
+        ]);
+    }
+
+    /**
+     * Display a tenant for platform administration.
+     */
+    public function show(Team $team): Response
+    {
+        $plan = $this->entitlements->plan($team);
+
+        return Inertia::render('platform/tenants/show', [
+            'tenant' => [
+                'id' => $team->id,
+                'name' => $team->name,
+                'slug' => $team->slug,
+                'status' => $team->status->value,
+                'statusLabel' => $team->status->label(),
+                'isPersonal' => $team->is_personal,
+                'timezone' => $team->timezone,
+                'locale' => $team->locale,
+            ],
+            'plan' => $plan === null ? null : [
+                'name' => $plan->name,
+                'slug' => $plan->slug,
+            ],
+            'members' => $team->members()->orderBy('name')->get()->map(function (User $member) {
+                /** @var Membership $membership */
+                $membership = $member->getRelation('pivot');
+
+                return [
+                    'id' => $member->id,
+                    'name' => $member->name,
+                    'email' => $member->email,
+                    'role' => $membership->role->value,
+                    'canImpersonate' => ! $member->isPlatformAdmin(),
+                ];
+            }),
+            'availableStatuses' => collect(TenantStatus::cases())
+                ->filter(fn (TenantStatus $status) => $team->status->canTransitionTo($status))
+                ->map(fn (TenantStatus $status) => [
+                    'value' => $status->value,
+                    'label' => $status->label(),
+                ])
+                ->values(),
+        ]);
+    }
+
+    /**
+     * Update a tenant lifecycle status.
+     */
+    public function updateStatus(UpdateTenantStatusRequest $request, Team $team): RedirectResponse
+    {
+        $status = TenantStatus::from($request->validated('status'));
+
+        abort_unless(
+            $team->status->canTransitionTo($status),
+            422,
+            __('This status change is not allowed.'),
+        );
+
+        $team->forceFill(['status' => $status])->save();
+
+        $this->auditLogger->record(
+            $request->user(),
+            $team,
+            'platform.tenant.status.updated',
+            $team,
+            ['status' => $status->value],
+        );
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Tenant status updated.')]);
+
+        return to_route('platform.tenants.show', $team);
+    }
+}

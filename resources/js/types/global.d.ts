@@ -16,6 +16,8 @@ declare module '@inertiajs/core' {
             currentTeam: Team | null;
             teams: Team[];
             unreadNotifications: number;
+            isPlatformAdmin: boolean;
+            impersonating: boolean;
             [key: string]: unknown;
         };
     }

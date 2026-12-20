@@ -3,6 +3,7 @@
 namespace Database\Factories;
 
 use App\Enums\TeamRole;
+use App\Models\PlatformAdmin;
 use App\Models\Team;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -53,6 +54,18 @@ class UserFactory extends Factory
             ]);
 
             $user->switchTeam($team);
+        });
+    }
+
+    /**
+     * Indicate that the user is a platform administrator.
+     */
+    public function platformAdmin(): static
+    {
+        return $this->afterCreating(function (User $user): void {
+            PlatformAdmin::query()->create([
+                'user_id' => $user->id,
+            ]);
         });
     }
 

@@ -2,6 +2,7 @@ import { Link, usePage } from '@inertiajs/react';
 import {
     Bell,
     BookOpen,
+    Building2,
     CreditCard,
     Files,
     FolderGit2,
@@ -30,6 +31,7 @@ import { show as billingShow } from '@/routes/billing';
 import { index as branchesIndex } from '@/routes/branches';
 import { index as filesIndex } from '@/routes/files';
 import { index as notificationsIndex } from '@/routes/notifications';
+import { index as platformTenantsIndex } from '@/routes/platform/tenants';
 import { edit as teamSettingsEdit } from '@/routes/team-settings';
 import type { NavItem } from '@/types';
 
@@ -39,6 +41,7 @@ export function AppSidebar() {
     const dashboardUrl = currentTeam ? dashboard(currentTeam.slug) : '/';
     const isOwner = currentTeam?.role === 'owner';
     const unreadNotifications = page.props.unreadNotifications ?? 0;
+    const isPlatformAdmin = page.props.isPlatformAdmin ?? false;
 
     const mainNavItems: NavItem[] = [
         {
@@ -54,6 +57,15 @@ export function AppSidebar() {
             href: notificationsIndex(),
             icon: Bell,
         },
+        ...(isPlatformAdmin
+            ? [
+                  {
+                      title: 'Platform',
+                      href: platformTenantsIndex(),
+                      icon: Building2,
+                  },
+              ]
+            : []),
         ...(currentTeam
             ? [
                   {

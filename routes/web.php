@@ -7,8 +7,11 @@ use App\Http\Controllers\Branches\BranchController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Files\StoredFileController;
 use App\Http\Controllers\Notifications\NotificationController;
+use App\Http\Controllers\Platform\ImpersonationController;
+use App\Http\Controllers\Platform\TenantController as PlatformTenantController;
 use App\Http\Controllers\Settings\TeamSettingsController;
 use App\Http\Controllers\Teams\TeamInvitationController;
+use App\Http\Middleware\EnsurePlatformAdmin;
 use App\Http\Middleware\EnsureTeamMembership;
 use App\Http\Middleware\EnsureTenantIsActive;
 use Illuminate\Support\Facades\Route;
@@ -51,6 +54,20 @@ Route::middleware(['auth', 'verified'])->group(function () {
 Route::middleware(['auth'])->group(function () {
     Route::post('invitations/{invitation}/accept', [TeamInvitationController::class, 'accept'])->name('invitations.accept');
     Route::delete('invitations/{invitation}', [TeamInvitationController::class, 'decline'])->name('invitations.decline');
+});
+
+Route::middleware(['auth', 'verified', EnsurePlatformAdmin::class])
+    ->prefix('platform')
+    ->name('platform.')
+    ->group(function () {
+        Route::get('tenants', [PlatformTenantController::class, 'index'])->name('tenants.index');
+        Route::get('tenants/{team}', [PlatformTenantController::class, 'show'])->name('tenants.show');
+        Route::patch('tenants/{team}/status', [PlatformTenantController::class, 'updateStatus'])->name('tenants.status');
+        Route::post('tenants/{team}/members/{user}/impersonate', [ImpersonationController::class, 'store'])->name('impersonation.store');
+    });
+
+Route::middleware(['auth'])->group(function () {
+    Route::delete('impersonation', [ImpersonationController::class, 'destroy'])->name('impersonation.destroy');
 });
 
 require __DIR__.'/settings.php';

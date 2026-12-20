@@ -33,6 +33,7 @@ use Laravel\Cashier\Billable;
  * @property-read Collection<int, TeamInvitation> $invitations
  * @property-read Collection<int, Membership> $memberships
  * @property-read Collection<int, User> $members
+ * @property-read int|null $members_count
  */
 #[Fillable(['name', 'slug', 'is_personal'])]
 class Team extends Model
