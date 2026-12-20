@@ -2,7 +2,7 @@
 
 Reusable Laravel SaaS foundation for **Diligent Creators (Private) Limited**.
 
-This repository is the starting point for future DC products. It currently provides authentication, team membership, and the application shell that later phases will extend with tenancy, billing, authorization, and platform administration.
+This repository is the starting point for future DC products. It currently provides authentication, team membership, fail-closed tenancy, and the application shell that later phases will extend with billing, authorization, and platform administration.
 
 ## Stack
 
@@ -61,6 +61,19 @@ composer test
 - Two-factor authentication and passkeys
 - Personal teams, additional teams, invitations, and Owner/Admin/Member roles
 - Profile, security, and appearance settings
+- Shared-schema tenancy with the existing team as the tenant, current team URLs preserved
+- Fail-closed tenant scoping for tenant-owned records, tenant-aware cache keys, storage paths, and queued jobs
+- Team lifecycle statuses: active, suspended, deactivated, and archived
+
+## Tenancy
+
+The public name remains **Team**. Internally, each team is a tenant.
+
+- Global tables include `users`, `passkeys`, and framework tables such as cache, jobs, Pulse, and Telescope.
+- Tenant-owned tables currently include `team_members` and `team_invitations`. Those tables keep `team_id` as the tenant key.
+- Tenant routes resolve the team from the existing slug URL, bind tenant context, and reject suspended, deactivated, and archived teams.
+- Missing tenant context on an isolated query returns no tenant rows. Cache and storage helpers throw when tenant context is absent.
+- Identity operations such as listing a user's teams and pending invitations intentionally bypass the tenant scope.
 
 ## License
 
