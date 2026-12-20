@@ -1,10 +1,14 @@
 import { Link, usePage } from '@inertiajs/react';
 import {
+    Bell,
     BookOpen,
     CreditCard,
+    Files,
     FolderGit2,
     GitBranch,
     LayoutGrid,
+    ScrollText,
+    Settings,
 } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { NavFooter } from '@/components/nav-footer';
@@ -21,15 +25,20 @@ import {
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
 import { dashboard } from '@/routes';
-import { index as branchesIndex } from '@/routes/branches';
+import { index as auditIndex } from '@/routes/audit';
 import { show as billingShow } from '@/routes/billing';
+import { index as branchesIndex } from '@/routes/branches';
+import { index as filesIndex } from '@/routes/files';
+import { index as notificationsIndex } from '@/routes/notifications';
+import { edit as teamSettingsEdit } from '@/routes/team-settings';
 import type { NavItem } from '@/types';
 
 export function AppSidebar() {
     const page = usePage();
-    const dashboardUrl = page.props.currentTeam
-        ? dashboard(page.props.currentTeam.slug)
-        : '/';
+    const currentTeam = page.props.currentTeam;
+    const dashboardUrl = currentTeam ? dashboard(currentTeam.slug) : '/';
+    const isOwner = currentTeam?.role === 'owner';
+    const unreadNotifications = page.props.unreadNotifications ?? 0;
 
     const mainNavItems: NavItem[] = [
         {
@@ -37,18 +46,45 @@ export function AppSidebar() {
             href: dashboardUrl,
             icon: LayoutGrid,
         },
-        ...(page.props.currentTeam
+        {
+            title:
+                unreadNotifications > 0
+                    ? `Notifications (${unreadNotifications})`
+                    : 'Notifications',
+            href: notificationsIndex(),
+            icon: Bell,
+        },
+        ...(currentTeam
             ? [
                   {
                       title: 'Branches',
-                      href: branchesIndex(page.props.currentTeam.slug),
+                      href: branchesIndex(currentTeam.slug),
                       icon: GitBranch,
                   },
                   {
-                      title: 'Billing',
-                      href: billingShow(page.props.currentTeam.slug),
-                      icon: CreditCard,
+                      title: 'Files',
+                      href: filesIndex(currentTeam.slug),
+                      icon: Files,
                   },
+                  ...(isOwner
+                      ? [
+                            {
+                                title: 'Billing',
+                                href: billingShow(currentTeam.slug),
+                                icon: CreditCard,
+                            },
+                            {
+                                title: 'Audit log',
+                                href: auditIndex(currentTeam.slug),
+                                icon: ScrollText,
+                            },
+                            {
+                                title: 'Team settings',
+                                href: teamSettingsEdit(currentTeam.slug),
+                                icon: Settings,
+                            },
+                        ]
+                      : []),
               ]
             : []),
     ];

@@ -2,13 +2,16 @@
 
 namespace App\Http\Controllers\Teams;
 
+use App\Audit\AuditLogger;
 use App\Enums\MembershipStatus;
 use App\Enums\TeamRole;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Teams\UpdateTeamMemberRequest;
 use App\Models\Team;
 use App\Models\User;
+use App\Notifications\Teams\MemberSuspended;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 
@@ -62,7 +65,7 @@ class TeamMemberController extends Controller
     /**
      * Suspend the specified team member.
      */
-    public function suspend(Team $team, User $user): RedirectResponse
+    public function suspend(Request $request, Team $team, User $user, AuditLogger $auditLogger): RedirectResponse
     {
         Gate::authorize('updateMember', $team);
 
@@ -73,6 +76,9 @@ class TeamMemberController extends Controller
             ->firstOrFail();
 
         $membership->update(['status' => MembershipStatus::Suspended]);
+
+        $user->notify(new MemberSuspended($team));
+        $auditLogger->record($request->user(), $team, 'member.suspended', $user);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Member suspended.')]);
 
