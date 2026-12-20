@@ -47,6 +47,8 @@ class HandleInertiaRequests extends Middleware
             'currentTeam' => fn () => $user?->currentTeam ? $user->toUserTeam($user->currentTeam) : null,
             'teams' => fn () => $user?->toUserTeams(includeCurrent: true) ?? [],
             'unreadNotifications' => fn () => $user?->unreadNotifications()->count() ?? 0,
+            'isPlatformAdmin' => fn () => $user?->isPlatformAdmin() ?? false,
+            'impersonating' => fn () => $request->session()->has('impersonator_id'),
         ];
     }
 }

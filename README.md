@@ -2,7 +2,7 @@
 
 Reusable Laravel SaaS foundation for **Diligent Creators (Private) Limited**.
 
-This repository is the starting point for future DC products. It currently provides authentication, team membership, fail-closed tenancy, billing, authorization, notifications, audit logging, tenant settings, and private team files. Platform administration is added in a later phase.
+This repository is the starting point for future DC products. It currently provides authentication, team membership, fail-closed tenancy, billing, authorization, notifications, audit logging, tenant settings, private team files, and platform administration.
 
 ## Stack
 
@@ -67,6 +67,7 @@ composer test
 - Membership suspension and team branches with server-side access checks
 - Local plans, seat and branch entitlements, and Stripe checkout through Cashier
 - In-app notifications, append-only team audit logs, team timezone and language settings, and private tenant file storage
+- Platform administration with a tenant directory, lifecycle status changes, and audited impersonation
 
 ## Tenancy
 
@@ -78,6 +79,8 @@ The public name remains **Team**. Internally, each team is a tenant.
 - Tenant routes resolve the team from the existing slug URL, bind tenant context, and reject suspended, deactivated, and archived teams.
 - Missing tenant context on an isolated query returns no tenant rows. Cache and storage helpers throw when tenant context is absent.
 - Identity operations such as listing a user's teams and pending invitations intentionally bypass the tenant scope.
+- Platform administrators use `/platform` routes. Platform access does not grant tenant membership. Support access requires explicit impersonation, which is written to the audit log.
+- Grant platform access with `php artisan platform-admin:grant {email}`.
 
 ## License
 
