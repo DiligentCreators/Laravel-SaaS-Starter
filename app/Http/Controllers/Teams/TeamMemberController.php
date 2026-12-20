@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Teams;
 
+use App\Enums\MembershipStatus;
 use App\Enums\TeamRole;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Teams\UpdateTeamMemberRequest;
@@ -45,11 +46,53 @@ class TeamMemberController extends Controller
             ->where('user_id', $user->id)
             ->delete();
 
+        $team->branches()->each(function ($branch) use ($user): void {
+            $branch->members()->detach($user->id);
+        });
+
         if ($user->isCurrentTeam($team)) {
             $user->switchTeam($user->personalTeam());
         }
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Member removed.')]);
+
+        return to_route('teams.edit', ['team' => $team->slug]);
+    }
+
+    /**
+     * Suspend the specified team member.
+     */
+    public function suspend(Team $team, User $user): RedirectResponse
+    {
+        Gate::authorize('updateMember', $team);
+
+        abort_if($team->owner()?->is($user), 403, __('The team owner cannot be suspended.'));
+
+        $membership = $team->memberships()
+            ->where('user_id', $user->id)
+            ->firstOrFail();
+
+        $membership->update(['status' => MembershipStatus::Suspended]);
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Member suspended.')]);
+
+        return to_route('teams.edit', ['team' => $team->slug]);
+    }
+
+    /**
+     * Reactivate the specified team member.
+     */
+    public function reactivate(Team $team, User $user): RedirectResponse
+    {
+        Gate::authorize('updateMember', $team);
+
+        $membership = $team->memberships()
+            ->where('user_id', $user->id)
+            ->firstOrFail();
+
+        $membership->update(['status' => MembershipStatus::Active]);
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Member reactivated.')]);
 
         return to_route('teams.edit', ['team' => $team->slug]);
     }

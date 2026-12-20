@@ -64,13 +64,15 @@ composer test
 - Shared-schema tenancy with the existing team as the tenant, current team URLs preserved
 - Fail-closed tenant scoping for tenant-owned records, tenant-aware cache keys, storage paths, and queued jobs
 - Team lifecycle statuses: active, suspended, deactivated, and archived
+- Membership suspension and team branches with server-side access checks
 
 ## Tenancy
 
 The public name remains **Team**. Internally, each team is a tenant.
 
 - Global tables include `users`, `passkeys`, and framework tables such as cache, jobs, Pulse, and Telescope.
-- Tenant-owned tables currently include `team_members` and `team_invitations`. Those tables keep `team_id` as the tenant key.
+- Tenant-owned tables currently include `team_members`, `team_invitations`, `branches`, and `branch_members`. Those tables keep `team_id` as the tenant key.
+- Owners and admins manage branches. Members can open only the branches assigned to them. Suspended members cannot use tenant routes.
 - Tenant routes resolve the team from the existing slug URL, bind tenant context, and reject suspended, deactivated, and archived teams.
 - Missing tenant context on an isolated query returns no tenant rows. Cache and storage helpers throw when tenant context is absent.
 - Identity operations such as listing a user's teams and pending invitations intentionally bypass the tenant scope.

@@ -42,6 +42,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         Route::patch('settings/teams/{team}/members/{user}', [TeamMemberController::class, 'update'])->name('teams.members.update');
         Route::delete('settings/teams/{team}/members/{user}', [TeamMemberController::class, 'destroy'])->name('teams.members.destroy');
+        Route::post('settings/teams/{team}/members/{user}/suspend', [TeamMemberController::class, 'suspend'])->name('teams.members.suspend');
+        Route::post('settings/teams/{team}/members/{user}/reactivate', [TeamMemberController::class, 'reactivate'])->name('teams.members.reactivate');
 
         Route::post('settings/teams/{team}/invitations', [TeamInvitationController::class, 'store'])->name('teams.invitations.store');
         Route::delete('settings/teams/{team}/invitations/{invitation}', [TeamInvitationController::class, 'destroy'])

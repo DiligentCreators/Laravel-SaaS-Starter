@@ -26,7 +26,11 @@ import {
 } from '@/components/ui/tooltip';
 import { useInitials } from '@/hooks/use-initials';
 import { edit, index, update } from '@/routes/teams';
-import { update as updateMember } from '@/routes/teams/members';
+import {
+    reactivate as reactivateMember,
+    suspend as suspendMember,
+    update as updateMember,
+} from '@/routes/teams/members';
 import type {
     RoleOption,
     Team,
@@ -76,6 +80,17 @@ export default function TeamEdit({
             data: { role: newRole },
             preserveScroll: true,
         });
+    };
+
+    const updateMemberStatus = (member: TeamMember) => {
+        const route =
+            member.status === 'suspended' ? reactivateMember : suspendMember;
+
+        router.post(
+            route.url([team.slug, member.id]),
+            {},
+            { preserveScroll: true },
+        );
     };
 
     const confirmRemoveMember = (member: TeamMember) => {
@@ -231,6 +246,27 @@ export default function TeamEdit({
                                             {member.role_label}
                                         </Badge>
                                     )}
+
+                                    {member.status === 'suspended' ? (
+                                        <Badge variant="outline">
+                                            {member.status_label}
+                                        </Badge>
+                                    ) : null}
+
+                                    {member.role !== 'owner' &&
+                                    permissions.canUpdateMember ? (
+                                        <Button
+                                            variant="outline"
+                                            size="sm"
+                                            onClick={() =>
+                                                updateMemberStatus(member)
+                                            }
+                                        >
+                                            {member.status === 'suspended'
+                                                ? 'Reactivate'
+                                                : 'Suspend'}
+                                        </Button>
+                                    ) : null}
 
                                     {member.role !== 'owner' &&
                                     permissions.canRemoveMember ? (
