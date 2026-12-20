@@ -2,7 +2,7 @@
 
 Reusable Laravel SaaS foundation for **Diligent Creators (Private) Limited**.
 
-This repository is the starting point for future DC products. It currently provides authentication, team membership, fail-closed tenancy, billing, authorization, notifications, audit logging, tenant settings, private team files, and platform administration.
+This repository is the starting point for future DC products. It currently provides authentication, team membership, fail-closed tenancy, billing, authorization, notifications, audit logging, tenant settings, private team files, platform administration, and a Sanctum API.
 
 ## Stack
 
@@ -68,6 +68,7 @@ composer test
 - Local plans, seat and branch entitlements, and Stripe checkout through Cashier
 - In-app notifications, append-only team audit logs, team timezone and language settings, and private tenant file storage
 - Platform administration with a tenant directory, lifecycle status changes, and audited impersonation
+- Versioned Sanctum API tokens with abilities, expiration, revocation, and rate limits
 
 ## Tenancy
 
@@ -81,6 +82,7 @@ The public name remains **Team**. Internally, each team is a tenant.
 - Identity operations such as listing a user's teams and pending invitations intentionally bypass the tenant scope.
 - Platform administrators use `/platform` routes. Platform access does not grant tenant membership. Support access requires explicit impersonation, which is written to the audit log.
 - Grant platform access with `php artisan platform-admin:grant {email}`.
+- API clients authenticate with Sanctum bearer tokens against `/api/v1`. Tokens are created from account settings or `POST /api/v1/tokens`, carry explicit abilities, and expire after 30 days.
 
 ## License
 
