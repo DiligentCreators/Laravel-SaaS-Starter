@@ -7,7 +7,7 @@ use App\Http\Middleware\EnsureTeamMembership;
 use App\Http\Middleware\EnsureTenantIsActive;
 use Illuminate\Support\Facades\Route;
 
-Route::prefix('v1')->name('api.v1.')->group(function () {
+Route::prefix('v1')->middleware('module:api')->name('api.v1.')->group(function () {
     Route::post('tokens', [TokenController::class, 'store'])
         ->middleware('throttle:api-tokens')
         ->name('tokens.store');

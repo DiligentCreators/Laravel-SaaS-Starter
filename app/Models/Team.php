@@ -34,6 +34,8 @@ use Laravel\Cashier\Billable;
  * @property-read Collection<int, Membership> $memberships
  * @property-read Collection<int, User> $members
  * @property-read int|null $members_count
+ * @property-read Collection<int, TenantDomain> $domains
+ * @property-read Collection<int, SupportRequest> $supportRequests
  */
 #[Fillable(['name', 'slug', 'is_personal'])]
 class Team extends Model
@@ -141,6 +143,26 @@ class Team extends Model
     public function plan(): BelongsTo
     {
         return $this->belongsTo(Plan::class);
+    }
+
+    /**
+     * Get the domains assigned to this team.
+     *
+     * @return HasMany<TenantDomain, $this>
+     */
+    public function domains(): HasMany
+    {
+        return $this->hasMany(TenantDomain::class);
+    }
+
+    /**
+     * Get the support requests submitted for this team.
+     *
+     * @return HasMany<SupportRequest, $this>
+     */
+    public function supportRequests(): HasMany
+    {
+        return $this->hasMany(SupportRequest::class);
     }
 
     /**

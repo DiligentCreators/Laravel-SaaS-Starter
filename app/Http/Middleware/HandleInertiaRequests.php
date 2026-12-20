@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Support\Product;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -39,7 +40,8 @@ class HandleInertiaRequests extends Middleware
 
         return [
             ...parent::share($request),
-            'name' => config('app.name'),
+            'name' => config('product.name', config('app.name')),
+            'product' => Product::shared(),
             'auth' => [
                 'user' => $user,
             ],

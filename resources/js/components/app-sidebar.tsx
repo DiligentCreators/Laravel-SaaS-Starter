@@ -8,6 +8,7 @@ import {
     FolderGit2,
     GitBranch,
     LayoutGrid,
+    LifeBuoy,
     ScrollText,
     Settings,
 } from 'lucide-react';
@@ -32,6 +33,7 @@ import { index as branchesIndex } from '@/routes/branches';
 import { index as filesIndex } from '@/routes/files';
 import { index as notificationsIndex } from '@/routes/notifications';
 import { index as platformTenantsIndex } from '@/routes/platform/tenants';
+import { index as supportIndex } from '@/routes/support';
 import { edit as teamSettingsEdit } from '@/routes/team-settings';
 import type { NavItem } from '@/types';
 
@@ -42,6 +44,7 @@ export function AppSidebar() {
     const isOwner = currentTeam?.role === 'owner';
     const unreadNotifications = page.props.unreadNotifications ?? 0;
     const isPlatformAdmin = page.props.isPlatformAdmin ?? false;
+    const modules = page.props.product?.modules;
 
     const mainNavItems: NavItem[] = [
         {
@@ -49,15 +52,19 @@ export function AppSidebar() {
             href: dashboardUrl,
             icon: LayoutGrid,
         },
-        {
-            title:
-                unreadNotifications > 0
-                    ? `Notifications (${unreadNotifications})`
-                    : 'Notifications',
-            href: notificationsIndex(),
-            icon: Bell,
-        },
-        ...(isPlatformAdmin
+        ...(modules?.notifications !== false
+            ? [
+                  {
+                      title:
+                          unreadNotifications > 0
+                              ? `Notifications (${unreadNotifications})`
+                              : 'Notifications',
+                      href: notificationsIndex(),
+                      icon: Bell,
+                  },
+              ]
+            : []),
+        ...(isPlatformAdmin && modules?.platform !== false
             ? [
                   {
                       title: 'Platform',
@@ -68,28 +75,53 @@ export function AppSidebar() {
             : []),
         ...(currentTeam
             ? [
-                  {
-                      title: 'Branches',
-                      href: branchesIndex(currentTeam.slug),
-                      icon: GitBranch,
-                  },
-                  {
-                      title: 'Files',
-                      href: filesIndex(currentTeam.slug),
-                      icon: Files,
-                  },
-                  ...(isOwner
+                  ...(modules?.branches !== false
                       ? [
                             {
-                                title: 'Billing',
-                                href: billingShow(currentTeam.slug),
-                                icon: CreditCard,
+                                title: 'Branches',
+                                href: branchesIndex(currentTeam.slug),
+                                icon: GitBranch,
                             },
+                        ]
+                      : []),
+                  ...(modules?.files !== false
+                      ? [
                             {
-                                title: 'Audit log',
-                                href: auditIndex(currentTeam.slug),
-                                icon: ScrollText,
+                                title: 'Files',
+                                href: filesIndex(currentTeam.slug),
+                                icon: Files,
                             },
+                        ]
+                      : []),
+                  ...(modules?.support
+                      ? [
+                            {
+                                title: 'Support',
+                                href: supportIndex(currentTeam.slug),
+                                icon: LifeBuoy,
+                            },
+                        ]
+                      : []),
+                  ...(isOwner
+                      ? [
+                            ...(modules?.billing !== false
+                                ? [
+                                      {
+                                          title: 'Billing',
+                                          href: billingShow(currentTeam.slug),
+                                          icon: CreditCard,
+                                      },
+                                  ]
+                                : []),
+                            ...(modules?.audit !== false
+                                ? [
+                                      {
+                                          title: 'Audit log',
+                                          href: auditIndex(currentTeam.slug),
+                                          icon: ScrollText,
+                                      },
+                                  ]
+                                : []),
                             {
                                 title: 'Team settings',
                                 href: teamSettingsEdit(currentTeam.slug),

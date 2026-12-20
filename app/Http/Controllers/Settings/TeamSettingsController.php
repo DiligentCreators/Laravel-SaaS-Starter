@@ -6,6 +6,8 @@ use App\Audit\AuditLogger;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\UpdateTeamSettingsRequest;
 use App\Models\Team;
+use App\Models\TenantDomain;
+use App\Support\Product;
 use DateTimeZone;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -33,6 +35,20 @@ class TeamSettingsController extends Controller
                 ['value' => 'en', 'label' => 'English'],
                 ['value' => 'ur', 'label' => 'Urdu'],
             ],
+            'domainsEnabled' => Product::moduleEnabled('domains'),
+            'domains' => Product::moduleEnabled('domains')
+                ? $current_team->domains()
+                    ->orderBy('hostname')
+                    ->get()
+                    ->map(fn (TenantDomain $domain) => [
+                        'id' => $domain->id,
+                        'hostname' => $domain->hostname,
+                        'type' => $domain->type->value,
+                        'verified' => $domain->isVerified(),
+                        'verificationHost' => $domain->verificationHost(),
+                        'verificationValue' => $domain->verificationValue(),
+                    ])
+                : [],
         ]);
     }
 

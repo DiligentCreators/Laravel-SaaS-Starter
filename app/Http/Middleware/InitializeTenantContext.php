@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Domains\TenantHostResolver;
 use App\Models\Team;
 use App\Tenancy\TenantContext;
 use Closure;
@@ -10,10 +11,13 @@ use Symfony\Component\HttpFoundation\Response;
 
 class InitializeTenantContext
 {
-    public function __construct(private TenantContext $context) {}
+    public function __construct(
+        private TenantContext $context,
+        private TenantHostResolver $hostResolver,
+    ) {}
 
     /**
-     * Resolve the tenant from the current team route and require isolation.
+     * Resolve the tenant from the route or host and require isolation.
      *
      * @param  Closure(Request): (Response)  $next
      */
@@ -21,7 +25,14 @@ class InitializeTenantContext
     {
         $this->context->clear();
 
-        $team = $this->teamFromRoute($request);
+        $routeTeam = $this->teamFromRoute($request);
+        $hostTeam = $this->hostResolver->resolve($request);
+
+        if ($routeTeam !== null && $hostTeam !== null && $routeTeam->isNot($hostTeam)) {
+            abort(404);
+        }
+
+        $team = $routeTeam ?? $hostTeam;
 
         if ($team !== null) {
             $this->context->set($team);

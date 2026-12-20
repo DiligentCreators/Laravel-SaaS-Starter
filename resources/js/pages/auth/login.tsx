@@ -12,18 +12,21 @@ import { register } from '@/routes';
 import { store } from '@/routes/login';
 import { request } from '@/routes/password';
 import PasskeyVerify from '@/components/passkey-verify';
+import { SocialLoginButtons } from '@/components/social-login-buttons';
 import type { TeamInvitationContext } from '@/types';
 
 type Props = {
     status?: string;
     canResetPassword: boolean;
     teamInvitation?: TeamInvitationContext | null;
+    socialProviders?: string[];
 };
 
 export default function Login({
     status,
     canResetPassword,
     teamInvitation,
+    socialProviders = [],
 }: Props) {
     return (
         <>
@@ -37,6 +40,8 @@ export default function Login({
             )}
 
             <PasskeyVerify />
+
+            <SocialLoginButtons providers={socialProviders} />
 
             <Form
                 {...store.form()}
