@@ -1,5 +1,11 @@
 import { Link, usePage } from '@inertiajs/react';
-import { BookOpen, FolderGit2, GitBranch, LayoutGrid } from 'lucide-react';
+import {
+    BookOpen,
+    CreditCard,
+    FolderGit2,
+    GitBranch,
+    LayoutGrid,
+} from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { NavFooter } from '@/components/nav-footer';
 import { NavMain } from '@/components/nav-main';
@@ -16,6 +22,7 @@ import {
 } from '@/components/ui/sidebar';
 import { dashboard } from '@/routes';
 import { index as branchesIndex } from '@/routes/branches';
+import { show as billingShow } from '@/routes/billing';
 import type { NavItem } from '@/types';
 
 export function AppSidebar() {
@@ -36,6 +43,11 @@ export function AppSidebar() {
                       title: 'Branches',
                       href: branchesIndex(page.props.currentTeam.slug),
                       icon: GitBranch,
+                  },
+                  {
+                      title: 'Billing',
+                      href: billingShow(page.props.currentTeam.slug),
+                      icon: CreditCard,
                   },
               ]
             : []),
