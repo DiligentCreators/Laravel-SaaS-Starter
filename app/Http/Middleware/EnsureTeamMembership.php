@@ -22,6 +22,12 @@ class EnsureTeamMembership
 
         abort_if(! $user || ! $team || ! $user->belongsToTeam($team), 403);
 
+        $membership = $user->teamMemberships()
+            ->where('team_id', $team->id)
+            ->first();
+
+        abort_if(! $membership?->status->allowsAccess(), 403);
+
         $this->ensureTeamMemberHasRequiredRole($user, $team, $minimumRole);
 
         if ($request->route('current_team') && ! $user->isCurrentTeam($team)) {

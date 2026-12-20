@@ -70,6 +70,14 @@ class TeamInvitationController extends Controller
                 ['role' => $invitation->role],
             );
 
+            $defaultBranch = $team->defaultBranch();
+
+            if ($defaultBranch !== null) {
+                $defaultBranch->members()->syncWithoutDetaching([
+                    $user->id => ['team_id' => $team->id],
+                ]);
+            }
+
             $invitation->update(['accepted_at' => now()]);
 
             $user->switchTeam($team);

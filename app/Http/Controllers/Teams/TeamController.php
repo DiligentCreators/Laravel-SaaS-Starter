@@ -72,6 +72,8 @@ class TeamController extends Controller
                     'avatar' => $member->avatar ?? null,
                     'role' => $membership->role->value,
                     'role_label' => $membership->role->label(),
+                    'status' => $membership->status->value,
+                    'status_label' => $membership->status->label(),
                 ];
             }),
             'invitations' => $team->invitations()
@@ -137,6 +139,10 @@ class TeamController extends Controller
         $team->memberships()
             ->where('user_id', $user->id)
             ->delete();
+
+        $team->branches()->each(function ($branch) use ($user): void {
+            $branch->members()->detach($user->id);
+        });
 
         if ($fallbackTeam) {
             $user->switchTeam($fallbackTeam);

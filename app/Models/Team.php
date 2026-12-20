@@ -82,7 +82,7 @@ class Team extends Model
     {
         return $this->belongsToMany(User::class, 'team_members', 'team_id', 'user_id')
             ->using(Membership::class)
-            ->withPivot(['role'])
+            ->withPivot(['role', 'status'])
             ->withTimestamps();
     }
 
@@ -104,6 +104,24 @@ class Team extends Model
     public function invitations(): HasMany
     {
         return $this->hasMany(TeamInvitation::class);
+    }
+
+    /**
+     * Get all branches for this team.
+     *
+     * @return HasMany<Branch, $this>
+     */
+    public function branches(): HasMany
+    {
+        return $this->hasMany(Branch::class);
+    }
+
+    /**
+     * Get the default branch for this team.
+     */
+    public function defaultBranch(): ?Branch
+    {
+        return $this->branches()->where('is_default', true)->first();
     }
 
     /**

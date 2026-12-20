@@ -10,6 +10,8 @@ export type Team = {
     isCurrent?: boolean;
 };
 
+export type MembershipStatus = 'active' | 'suspended';
+
 export type TeamMember = {
     id: number;
     name: string;
@@ -17,6 +19,21 @@ export type TeamMember = {
     avatar?: string | null;
     role: TeamRole;
     role_label: string;
+    status: MembershipStatus;
+    status_label: string;
+};
+
+export type Branch = {
+    id: number;
+    name: string;
+    slug: string;
+    isDefault: boolean;
+};
+
+export type BranchMember = {
+    id: number;
+    name: string;
+    email: string;
 };
 
 export type TeamInvitation = {
