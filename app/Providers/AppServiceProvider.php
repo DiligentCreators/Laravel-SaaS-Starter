@@ -4,7 +4,11 @@ namespace App\Providers;
 
 use App\Billing\PaymentProvider;
 use App\Billing\StripePaymentProvider;
+use App\Domains\Contracts\DnsRecordLookup;
+use App\Domains\PhpDnsRecordLookup;
 use App\Models\Team;
+use App\Sms\Contracts\SmsSender;
+use App\Sms\LogSmsSender;
 use App\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -30,6 +34,8 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->app->scoped(TenantContext::class);
         $this->app->bind(PaymentProvider::class, StripePaymentProvider::class);
+        $this->app->bind(DnsRecordLookup::class, PhpDnsRecordLookup::class);
+        $this->app->bind(SmsSender::class, LogSmsSender::class);
     }
 
     /**

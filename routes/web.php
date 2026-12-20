@@ -1,15 +1,18 @@
 <?php
 
 use App\Http\Controllers\Audit\AuditLogController;
+use App\Http\Controllers\Auth\SocialiteController;
 use App\Http\Controllers\Billing\BillingController;
 use App\Http\Controllers\Billing\StripeWebhookController;
 use App\Http\Controllers\Branches\BranchController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\Domains\TenantDomainController;
 use App\Http\Controllers\Files\StoredFileController;
 use App\Http\Controllers\Notifications\NotificationController;
 use App\Http\Controllers\Platform\ImpersonationController;
 use App\Http\Controllers\Platform\TenantController as PlatformTenantController;
 use App\Http\Controllers\Settings\TeamSettingsController;
+use App\Http\Controllers\Support\SupportRequestController;
 use App\Http\Controllers\Teams\TeamInvitationController;
 use App\Http\Middleware\EnsurePlatformAdmin;
 use App\Http\Middleware\EnsureTeamMembership;
@@ -23,30 +26,62 @@ Route::post('stripe/webhook', StripeWebhookController::class)
     ->middleware(VerifyWebhookSignature::class)
     ->name('stripe.webhook');
 
+Route::middleware('guest')->group(function () {
+    Route::get('auth/{provider}/redirect', [SocialiteController::class, 'redirect'])
+        ->middleware(['module:socialite', 'throttle:10,1'])
+        ->name('socialite.redirect');
+    Route::get('auth/{provider}/callback', [SocialiteController::class, 'callback'])
+        ->middleware(['module:socialite', 'throttle:10,1'])
+        ->name('socialite.callback');
+});
+
 Route::prefix('{current_team}')
     ->middleware(['auth', 'verified', EnsureTeamMembership::class, EnsureTenantIsActive::class])
     ->group(function () {
         Route::get('dashboard', DashboardController::class)->name('dashboard');
-        Route::get('billing', [BillingController::class, 'show'])->name('billing.show');
-        Route::post('billing/checkout', [BillingController::class, 'checkout'])->name('billing.checkout');
-        Route::get('audit', [AuditLogController::class, 'index'])->name('audit.index');
-        Route::get('files', [StoredFileController::class, 'index'])->name('files.index');
-        Route::post('files', [StoredFileController::class, 'store'])->name('files.store');
-        Route::get('files/{file}/download', [StoredFileController::class, 'download'])->name('files.download');
-        Route::delete('files/{file}', [StoredFileController::class, 'destroy'])->name('files.destroy');
+
+        Route::middleware('module:billing')->group(function () {
+            Route::get('billing', [BillingController::class, 'show'])->name('billing.show');
+            Route::post('billing/checkout', [BillingController::class, 'checkout'])->name('billing.checkout');
+        });
+
+        Route::get('audit', [AuditLogController::class, 'index'])
+            ->middleware('module:audit')
+            ->name('audit.index');
+
+        Route::middleware('module:files')->group(function () {
+            Route::get('files', [StoredFileController::class, 'index'])->name('files.index');
+            Route::post('files', [StoredFileController::class, 'store'])->name('files.store');
+            Route::get('files/{file}/download', [StoredFileController::class, 'download'])->name('files.download');
+            Route::delete('files/{file}', [StoredFileController::class, 'destroy'])->name('files.destroy');
+        });
+
         Route::get('team-settings', [TeamSettingsController::class, 'edit'])->name('team-settings.edit');
         Route::patch('team-settings', [TeamSettingsController::class, 'update'])->name('team-settings.update');
 
-        Route::get('branches', [BranchController::class, 'index'])->name('branches.index');
-        Route::post('branches', [BranchController::class, 'store'])->name('branches.store');
-        Route::get('branches/{branch}', [BranchController::class, 'show'])->name('branches.show');
-        Route::patch('branches/{branch}', [BranchController::class, 'update'])->name('branches.update');
-        Route::delete('branches/{branch}', [BranchController::class, 'destroy'])->name('branches.destroy');
-        Route::post('branches/{branch}/members', [BranchController::class, 'assignMember'])->name('branches.members.store');
-        Route::delete('branches/{branch}/members/{user}', [BranchController::class, 'removeMember'])->name('branches.members.destroy');
+        Route::middleware('module:domains')->group(function () {
+            Route::post('domains', [TenantDomainController::class, 'store'])->name('domains.store');
+            Route::post('domains/{domain}/verify', [TenantDomainController::class, 'verify'])->name('domains.verify');
+            Route::delete('domains/{domain}', [TenantDomainController::class, 'destroy'])->name('domains.destroy');
+        });
+
+        Route::middleware('module:support')->group(function () {
+            Route::get('support', [SupportRequestController::class, 'index'])->name('support.index');
+            Route::post('support', [SupportRequestController::class, 'store'])->name('support.store');
+        });
+
+        Route::middleware('module:branches')->group(function () {
+            Route::get('branches', [BranchController::class, 'index'])->name('branches.index');
+            Route::post('branches', [BranchController::class, 'store'])->name('branches.store');
+            Route::get('branches/{branch}', [BranchController::class, 'show'])->name('branches.show');
+            Route::patch('branches/{branch}', [BranchController::class, 'update'])->name('branches.update');
+            Route::delete('branches/{branch}', [BranchController::class, 'destroy'])->name('branches.destroy');
+            Route::post('branches/{branch}/members', [BranchController::class, 'assignMember'])->name('branches.members.store');
+            Route::delete('branches/{branch}/members/{user}', [BranchController::class, 'removeMember'])->name('branches.members.destroy');
+        });
     });
 
-Route::middleware(['auth', 'verified'])->group(function () {
+Route::middleware(['auth', 'verified', 'module:notifications'])->group(function () {
     Route::get('notifications', [NotificationController::class, 'index'])->name('notifications.index');
     Route::post('notifications/{notification}/read', [NotificationController::class, 'markAsRead'])->name('notifications.read');
 });
@@ -56,7 +91,7 @@ Route::middleware(['auth'])->group(function () {
     Route::delete('invitations/{invitation}', [TeamInvitationController::class, 'decline'])->name('invitations.decline');
 });
 
-Route::middleware(['auth', 'verified', EnsurePlatformAdmin::class])
+Route::middleware(['auth', 'verified', 'module:platform', EnsurePlatformAdmin::class])
     ->prefix('platform')
     ->name('platform.')
     ->group(function () {

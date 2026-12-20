@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
+import { SocialLoginButtons } from '@/components/social-login-buttons';
 import { login } from '@/routes';
 import { store } from '@/routes/register';
 import type { TeamInvitationContext } from '@/types';
@@ -14,12 +15,18 @@ import type { TeamInvitationContext } from '@/types';
 type Props = {
     passwordRules: string;
     teamInvitation?: TeamInvitationContext | null;
+    socialProviders?: string[];
 };
 
-export default function Register({ passwordRules, teamInvitation }: Props) {
+export default function Register({
+    passwordRules,
+    teamInvitation,
+    socialProviders = [],
+}: Props) {
     return (
         <>
             <Head title="Register" />
+            <SocialLoginButtons providers={socialProviders} />
             <Form
                 {...store.form()}
                 resetOnSuccess={['password', 'password_confirmation']}

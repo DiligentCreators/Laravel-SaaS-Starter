@@ -1,4 +1,5 @@
 import type { Auth } from '@/types/auth';
+import type { Product } from '@/types/product';
 import type { Team } from '@/types/teams';
 
 declare module 'react' {
@@ -11,6 +12,7 @@ declare module '@inertiajs/core' {
     export interface InertiaConfig {
         sharedPageProps: {
             name: string;
+            product: Product;
             auth: Auth;
             sidebarOpen: boolean;
             currentTeam: Team | null;

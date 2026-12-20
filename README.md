@@ -2,7 +2,9 @@
 
 Reusable Laravel SaaS foundation for **Diligent Creators (Private) Limited**.
 
-This repository is the starting point for future DC products. It currently provides authentication, team membership, fail-closed tenancy, billing, authorization, notifications, audit logging, tenant settings, private team files, platform administration, and a Sanctum API.
+This repository is the starting point for future DC products. It provides authentication, team membership, fail-closed tenancy, billing, authorization, notifications, audit logging, tenant settings, private team files, platform administration, a Sanctum API, and optional skeletons for domains, product modules, and integrations.
+
+Each new SaaS can keep the shared foundation and enable only the modules it needs.
 
 ## Stack
 
@@ -33,7 +35,7 @@ npm run build
 
 On macOS or Linux, use `cp .env.example .env` instead of `copy`.
 
-Configure `.env` before migrating. The example file defaults to MySQL.
+Configure `.env` before migrating. The example file defaults to MySQL and lists every foundation option, including module flags, domain settings, Socialite credentials, support mail, SMS, Stripe, and Reverb.
 
 ## Local development
 
@@ -69,20 +71,64 @@ composer test
 - In-app notifications, append-only team audit logs, team timezone and language settings, and private tenant file storage
 - Platform administration with a tenant directory, lifecycle status changes, and audited impersonation
 - Versioned Sanctum API tokens with abilities, expiration, revocation, and rate limits
+- Product configuration, module flags, custom domain verification, and optional integration skeletons
 
 ## Tenancy
 
 The public name remains **Team**. Internally, each team is a tenant.
 
-- Global tables include `users`, `passkeys`, and framework tables such as cache, jobs, Pulse, and Telescope.
-- Tenant-owned tables currently include `team_members`, `team_invitations`, `branches`, `branch_members`, `audit_logs`, and `stored_files`. Those tables keep `team_id` as the tenant key. Uploaded files are stored on the private local disk under `tenants/{team_id}/`.
+- Global tables include `users`, `passkeys`, `social_accounts`, and framework tables such as cache, jobs, Pulse, and Telescope.
+- Tenant-owned tables currently include `team_members`, `team_invitations`, `branches`, `branch_members`, `audit_logs`, `stored_files`, `tenant_domains`, and `support_requests`. Those tables keep `team_id` as the tenant key. Uploaded files are stored on the private local disk under `tenants/{team_id}/`.
 - Owners and admins manage branches. Members can open only the branches assigned to them. Suspended members cannot use tenant routes.
 - Tenant routes resolve the team from the existing slug URL, bind tenant context, and reject suspended, deactivated, and archived teams.
+- Path URLs remain the default. When the domains module is enabled, a product can also resolve tenants from a subdomain or a verified custom domain. If the host tenant and the path tenant disagree, the request fails closed.
 - Missing tenant context on an isolated query returns no tenant rows. Cache and storage helpers throw when tenant context is absent.
 - Identity operations such as listing a user's teams and pending invitations intentionally bypass the tenant scope.
 - Platform administrators use `/platform` routes. Platform access does not grant tenant membership. Support access requires explicit impersonation, which is written to the audit log.
 - Grant platform access with `php artisan platform-admin:grant {email}`.
 - API clients authenticate with Sanctum bearer tokens against `/api/v1`. Tokens are created from account settings or `POST /api/v1/tokens`, carry explicit abilities, and expire after 30 days.
+
+## Product configuration
+
+`config/product.php` is the source of truth for product identity, tenant identification, and module flags.
+
+- `PRODUCT_TENANT_IDENTIFICATION` can be `path`, `subdomain`, or `custom`. The default is `path`.
+- Existing modules such as billing, branches, files, notifications, audit, API, and platform stay enabled unless a product turns them off.
+- Optional modules for domains, Socialite, SMS, support, and realtime stay disabled until a product enables them.
+- Disabled modules return `404` and are hidden from navigation.
+
+See [docs/configuration.md](docs/configuration.md) and [docs/creating-a-saas.md](docs/creating-a-saas.md).
+
+## Optional modules
+
+### Domains
+
+Enable `PRODUCT_MODULE_DOMAINS=true` and set `PRODUCT_TENANT_IDENTIFICATION` to `subdomain` or `custom`.
+
+- Subdomain mode resolves `{team-slug}.{PRODUCT_CENTRAL_DOMAIN}`.
+- Custom mode also resolves verified hostnames stored in `tenant_domains`.
+- Owners add a custom domain from team settings, publish the DNS TXT record, and verify it before the host can resolve.
+- Path URLs continue to work, so a product can decide later how domains and subdomains should be displayed.
+
+### Social identity
+
+Enable `PRODUCT_MODULE_SOCIALITE=true` and add Google or GitHub credentials. Login and registration show a provider button only when that provider is configured. Existing accounts are linked by email. New accounts are created only when registration is open. Two-factor authentication still applies.
+
+### Support, SMS, and realtime
+
+- Support stores authenticated team requests and can email `SUPPORT_MAIL_ADDRESS`.
+- SMS uses a log driver skeleton. A product can add a provider later without changing call sites.
+- Realtime is gated by `PRODUCT_MODULE_REALTIME`. Reverb keys live in `.env` and stay unused until a product turns broadcasting on.
+
+## Creating a new SaaS
+
+1. Copy this repository.
+2. Set the product name, URL, database, and mail settings in `.env`.
+3. Keep path tenancy unless the product needs subdomains or custom domains.
+4. Turn optional modules on only when that SaaS needs them.
+5. Add product-specific features on top of the shared foundation.
+
+The full checklist is in [docs/creating-a-saas.md](docs/creating-a-saas.md).
 
 ## License
 

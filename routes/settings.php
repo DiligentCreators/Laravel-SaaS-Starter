@@ -31,7 +31,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::inertia('settings/appearance', 'settings/appearance')->name('appearance.edit');
 
-    Route::middleware(RequirePassword::class)->group(function () {
+    Route::middleware(['module:api', RequirePassword::class])->group(function () {
         Route::get('settings/api-tokens', [ApiTokenController::class, 'index'])->name('api-tokens.index');
         Route::post('settings/api-tokens', [ApiTokenController::class, 'store'])
             ->middleware('throttle:6,1')

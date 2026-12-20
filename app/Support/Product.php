@@ -1,0 +1,94 @@
+<?php
+
+namespace App\Support;
+
+use App\Enums\TenantIdentification;
+
+class Product
+{
+    /**
+     * Determine whether a product module is enabled.
+     */
+    public static function moduleEnabled(string $module): bool
+    {
+        return (bool) config('product.modules.'.$module, false);
+    }
+
+    /**
+     * Get the enabled state of every product module.
+     *
+     * @return array<string, bool>
+     */
+    public static function modules(): array
+    {
+        /** @var array<string, mixed> $modules */
+        $modules = config('product.modules', []);
+
+        return collect($modules)
+            ->map(fn (mixed $enabled): bool => (bool) $enabled)
+            ->all();
+    }
+
+    /**
+     * Get the configured tenant identification mode.
+     */
+    public static function identification(): TenantIdentification
+    {
+        return TenantIdentification::tryFrom((string) config('product.identification'))
+            ?? TenantIdentification::Path;
+    }
+
+    /**
+     * Get the central application domain used for subdomain tenants.
+     */
+    public static function centralDomain(): string
+    {
+        return strtolower((string) config('product.central_domain'));
+    }
+
+    /**
+     * Determine whether host-based tenant resolution should run.
+     */
+    public static function resolvesTenantsFromHost(): bool
+    {
+        return self::moduleEnabled('domains')
+            && self::identification() !== TenantIdentification::Path;
+    }
+
+    /**
+     * Get the social providers that are enabled and configured.
+     *
+     * @return list<string>
+     */
+    public static function socialProviders(): array
+    {
+        if (! self::moduleEnabled('socialite')) {
+            return [];
+        }
+
+        return array_values(collect(['google', 'github'])
+            ->filter(function (string $provider): bool {
+                return filled(config('services.'.$provider.'.client_id'))
+                    && filled(config('services.'.$provider.'.client_secret'))
+                    && filled(config('services.'.$provider.'.redirect'));
+            })
+            ->all());
+    }
+
+    /**
+     * Get the Inertia payload shared with the frontend.
+     *
+     * @return array{name: string, vendor: string, identification: string, centralDomain: string, modules: array<string, bool>, socialProviders: list<string>}
+     */
+    public static function shared(): array
+    {
+        return [
+            'name' => (string) config('product.name'),
+            'vendor' => (string) config('product.vendor'),
+            'identification' => self::identification()->value,
+            'centralDomain' => self::centralDomain(),
+            'modules' => self::modules(),
+            'socialProviders' => self::socialProviders(),
+        ];
+    }
+}
