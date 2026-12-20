@@ -65,6 +65,7 @@ composer test
 - Fail-closed tenant scoping for tenant-owned records, tenant-aware cache keys, storage paths, and queued jobs
 - Team lifecycle statuses: active, suspended, deactivated, and archived
 - Membership suspension and team branches with server-side access checks
+- Local plans, seat and branch entitlements, and Stripe checkout through Cashier
 
 ## Tenancy
 

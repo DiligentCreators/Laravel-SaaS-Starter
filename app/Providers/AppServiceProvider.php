@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Billing\PaymentProvider;
+use App\Billing\StripePaymentProvider;
 use App\Models\Team;
 use App\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
@@ -14,6 +16,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
+use Laravel\Cashier\Cashier;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -23,6 +26,7 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->scoped(TenantContext::class);
+        $this->app->bind(PaymentProvider::class, StripePaymentProvider::class);
     }
 
     /**
@@ -30,6 +34,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        Cashier::useCustomerModel(Team::class);
+        Cashier::ignoreRoutes();
+
         $this->configureDefaults();
         $this->configureTenantQueueContext();
     }

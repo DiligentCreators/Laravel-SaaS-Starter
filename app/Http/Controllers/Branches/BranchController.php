@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Branches;
 
 use App\Actions\Branches\CreateBranch;
+use App\Entitlements\EntitlementManager;
 use App\Enums\TeamRole;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Branches\AssignBranchMemberRequest;
@@ -51,9 +52,15 @@ class BranchController extends Controller
     /**
      * Store a newly created branch.
      */
-    public function store(SaveBranchRequest $request, Team $current_team, CreateBranch $createBranch): RedirectResponse
+    public function store(SaveBranchRequest $request, Team $current_team, CreateBranch $createBranch, EntitlementManager $entitlements): RedirectResponse
     {
         Gate::authorize('create', [Branch::class, $current_team]);
+
+        abort_unless(
+            $entitlements->canAddBranch($current_team),
+            403,
+            __('This team has reached its branch limit.'),
+        );
 
         $branch = $createBranch->handle(
             $current_team,

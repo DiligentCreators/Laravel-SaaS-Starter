@@ -4,6 +4,7 @@ namespace App\Actions\Teams;
 
 use App\Actions\Branches\CreateBranch;
 use App\Enums\TeamRole;
+use App\Models\Plan;
 use App\Models\Team;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -22,6 +23,12 @@ class CreateTeam
                 'name' => $name,
                 'is_personal' => $isPersonal,
             ]);
+
+            $freePlan = Plan::query()->where('slug', 'free')->first();
+
+            if ($freePlan !== null) {
+                $team->forceFill(['plan_id' => $freePlan->id])->save();
+            }
 
             $team->memberships()->create([
                 'user_id' => $user->id,

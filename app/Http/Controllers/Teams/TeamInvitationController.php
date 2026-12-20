@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Teams;
 
+use App\Entitlements\EntitlementManager;
 use App\Enums\TeamRole;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Teams\CreateTeamInvitationRequest;
@@ -20,9 +21,15 @@ class TeamInvitationController extends Controller
     /**
      * Store a newly created invitation.
      */
-    public function store(CreateTeamInvitationRequest $request, Team $team): RedirectResponse
+    public function store(CreateTeamInvitationRequest $request, Team $team, EntitlementManager $entitlements): RedirectResponse
     {
         Gate::authorize('inviteMember', $team);
+
+        abort_unless(
+            $entitlements->canAddSeat($team),
+            403,
+            __('This team has reached its seat limit.'),
+        );
 
         $invitation = $team->invitations()->create([
             'email' => $request->validated('email'),

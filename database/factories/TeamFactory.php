@@ -3,6 +3,7 @@
 namespace Database\Factories;
 
 use App\Enums\TenantStatus;
+use App\Models\Plan;
 use App\Models\Team;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Str;
@@ -77,5 +78,23 @@ class TeamFactory extends Factory
         return $this->state(fn (array $attributes) => [
             'deleted_at' => now(),
         ]);
+    }
+
+    /**
+     * Configure the model factory.
+     */
+    public function configure(): static
+    {
+        return $this->afterCreating(function (Team $team): void {
+            if ($team->plan_id !== null) {
+                return;
+            }
+
+            $freePlan = Plan::query()->where('slug', 'free')->first();
+
+            if ($freePlan !== null) {
+                $team->forceFill(['plan_id' => $freePlan->id])->save();
+            }
+        });
     }
 }
