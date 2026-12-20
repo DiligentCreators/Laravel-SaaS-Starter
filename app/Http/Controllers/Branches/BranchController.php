@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Branches;
 
 use App\Actions\Branches\CreateBranch;
+use App\Audit\AuditLogger;
 use App\Entitlements\EntitlementManager;
 use App\Enums\TeamRole;
 use App\Http\Controllers\Controller;
@@ -52,7 +53,7 @@ class BranchController extends Controller
     /**
      * Store a newly created branch.
      */
-    public function store(SaveBranchRequest $request, Team $current_team, CreateBranch $createBranch, EntitlementManager $entitlements): RedirectResponse
+    public function store(SaveBranchRequest $request, Team $current_team, CreateBranch $createBranch, EntitlementManager $entitlements, AuditLogger $auditLogger): RedirectResponse
     {
         Gate::authorize('create', [Branch::class, $current_team]);
 
@@ -67,6 +68,8 @@ class BranchController extends Controller
             $request->validated('name'),
             members: [$request->user()],
         );
+
+        $auditLogger->record($request->user(), $current_team, 'branch.created', $branch);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Branch created.')]);
 

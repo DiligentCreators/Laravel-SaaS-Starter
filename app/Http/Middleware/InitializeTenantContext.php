@@ -25,6 +25,10 @@ class InitializeTenantContext
 
         if ($team !== null) {
             $this->context->set($team);
+
+            if (filled($team->locale)) {
+                app()->setLocale($team->locale);
+            }
         } elseif ($this->routeHasTeamParameter($request)) {
             $this->context->requireIsolation();
         }

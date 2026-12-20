@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Teams;
 
+use App\Audit\AuditLogger;
 use App\Entitlements\EntitlementManager;
 use App\Enums\TeamRole;
 use App\Http\Controllers\Controller;
@@ -21,7 +22,7 @@ class TeamInvitationController extends Controller
     /**
      * Store a newly created invitation.
      */
-    public function store(CreateTeamInvitationRequest $request, Team $team, EntitlementManager $entitlements): RedirectResponse
+    public function store(CreateTeamInvitationRequest $request, Team $team, EntitlementManager $entitlements, AuditLogger $auditLogger): RedirectResponse
     {
         Gate::authorize('inviteMember', $team);
 
@@ -40,6 +41,8 @@ class TeamInvitationController extends Controller
 
         Notification::route('mail', $invitation->email)
             ->notify(new TeamInvitationNotification($invitation));
+
+        $auditLogger->record($request->user(), $team, 'invitation.created', $invitation);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Invitation sent.')]);
 

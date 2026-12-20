@@ -24,6 +24,8 @@ use Laravel\Cashier\Billable;
  * @property bool $is_personal
  * @property TenantStatus $status
  * @property int|null $plan_id
+ * @property string $timezone
+ * @property string $locale
  * @property-read Plan|null $plan
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
@@ -45,6 +47,8 @@ class Team extends Model
      */
     protected $attributes = [
         'status' => 'active',
+        'timezone' => 'UTC',
+        'locale' => 'en',
     ];
 
     /**

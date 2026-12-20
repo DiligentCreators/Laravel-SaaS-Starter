@@ -2,7 +2,7 @@
 
 Reusable Laravel SaaS foundation for **Diligent Creators (Private) Limited**.
 
-This repository is the starting point for future DC products. It currently provides authentication, team membership, fail-closed tenancy, and the application shell that later phases will extend with billing, authorization, and platform administration.
+This repository is the starting point for future DC products. It currently provides authentication, team membership, fail-closed tenancy, billing, authorization, notifications, audit logging, tenant settings, and private team files. Platform administration is added in a later phase.
 
 ## Stack
 
@@ -66,13 +66,14 @@ composer test
 - Team lifecycle statuses: active, suspended, deactivated, and archived
 - Membership suspension and team branches with server-side access checks
 - Local plans, seat and branch entitlements, and Stripe checkout through Cashier
+- In-app notifications, append-only team audit logs, team timezone and language settings, and private tenant file storage
 
 ## Tenancy
 
 The public name remains **Team**. Internally, each team is a tenant.
 
 - Global tables include `users`, `passkeys`, and framework tables such as cache, jobs, Pulse, and Telescope.
-- Tenant-owned tables currently include `team_members`, `team_invitations`, `branches`, and `branch_members`. Those tables keep `team_id` as the tenant key.
+- Tenant-owned tables currently include `team_members`, `team_invitations`, `branches`, `branch_members`, `audit_logs`, and `stored_files`. Those tables keep `team_id` as the tenant key. Uploaded files are stored on the private local disk under `tenants/{team_id}/`.
 - Owners and admins manage branches. Members can open only the branches assigned to them. Suspended members cannot use tenant routes.
 - Tenant routes resolve the team from the existing slug URL, bind tenant context, and reject suspended, deactivated, and archived teams.
 - Missing tenant context on an isolated query returns no tenant rows. Cache and storage helpers throw when tenant context is absent.
