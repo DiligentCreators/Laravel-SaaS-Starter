@@ -13,7 +13,7 @@ class DashboardController extends Controller
     {
         $email = strtolower($request->user()->email);
 
-        $pendingInvitations = TeamInvitation::query()
+        $pendingInvitations = TeamInvitation::withoutTenantScope()
             ->with(['inviter', 'team'])
             ->whereRaw('LOWER(email) = ?', [$email])
             ->whereNull('accepted_at')

@@ -7,6 +7,7 @@ use App\Data\UserTeam;
 use App\Enums\TeamPermission;
 use App\Enums\TeamRole;
 use App\Models\Membership;
+use App\Models\Scopes\TenantScope;
 use App\Models\Team;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -43,7 +44,9 @@ trait HasTeams
             'id',
             'id',
             'team_id',
-        )->where('team_members.role', TeamRole::Owner->value);
+        )
+            ->withoutGlobalScope(TenantScope::class)
+            ->where('team_members.role', TeamRole::Owner->value);
     }
 
     /**
@@ -53,7 +56,8 @@ trait HasTeams
      */
     public function teamMemberships(): HasMany
     {
-        return $this->hasMany(Membership::class, 'user_id');
+        return $this->hasMany(Membership::class, 'user_id')
+            ->withoutGlobalScope(TenantScope::class);
     }
 
     /**

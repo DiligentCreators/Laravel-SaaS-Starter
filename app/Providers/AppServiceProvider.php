@@ -2,9 +2,16 @@
 
 namespace App\Providers;
 
+use App\Models\Team;
+use App\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
+use Illuminate\Queue\Events\JobFailed;
+use Illuminate\Queue\Events\JobProcessed;
+use Illuminate\Queue\Events\JobProcessing;
+use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 
@@ -15,7 +22,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->scoped(TenantContext::class);
     }
 
     /**
@@ -24,6 +31,46 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureDefaults();
+        $this->configureTenantQueueContext();
+    }
+
+    /**
+     * Persist and restore tenant context around queued work.
+     */
+    protected function configureTenantQueueContext(): void
+    {
+        Queue::createPayloadUsing(function (): array {
+            return [
+                'tenant_id' => app(TenantContext::class)->id(),
+            ];
+        });
+
+        Queue::before(function (JobProcessing $event): void {
+            $context = app(TenantContext::class);
+            $context->push();
+            $context->clear();
+            $context->requireIsolation();
+
+            $tenantId = Context::get('tenant_id') ?? ($event->job->payload()['tenant_id'] ?? null);
+
+            if (! is_numeric($tenantId)) {
+                return;
+            }
+
+            $team = Team::query()->find((int) $tenantId);
+
+            if ($team !== null) {
+                $context->set($team);
+            }
+        });
+
+        Queue::after(function (JobProcessed $event): void {
+            app(TenantContext::class)->pop();
+        });
+
+        Queue::failing(function (JobFailed $event): void {
+            app(TenantContext::class)->pop();
+        });
     }
 
     /**

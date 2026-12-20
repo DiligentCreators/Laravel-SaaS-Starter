@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Enums\TenantStatus;
 use App\Models\Team;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Str;
@@ -24,7 +25,38 @@ class TeamFactory extends Factory
             'name' => $name,
             'slug' => Str::slug($name),
             'is_personal' => false,
+            'status' => TenantStatus::Active,
         ];
+    }
+
+    /**
+     * Indicate that the team is suspended.
+     */
+    public function suspended(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'status' => TenantStatus::Suspended,
+        ]);
+    }
+
+    /**
+     * Indicate that the team is deactivated.
+     */
+    public function deactivated(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'status' => TenantStatus::Deactivated,
+        ]);
+    }
+
+    /**
+     * Indicate that the team is archived.
+     */
+    public function archived(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'status' => TenantStatus::Archived,
+        ]);
     }
 
     /**
