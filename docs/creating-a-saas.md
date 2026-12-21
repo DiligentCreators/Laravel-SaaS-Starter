@@ -8,6 +8,7 @@ Use this repository as the shared starting point. Keep the foundation intact, th
 2. Copy `.env.example` to `.env`.
 3. Set `APP_NAME`, `PRODUCT_NAME`, `APP_URL`, and the database credentials.
 4. Run `php artisan key:generate`, `php artisan migrate`, and `npm run build`.
+5. Leave `DEMO_ENABLED=false` unless you need the demo catalog. Then run `php artisan demo:sync`. Demo emails, passwords, roles, and tenant URLs are listed in the README. Central and tenant users sign in on the same `/login` screen.
 
 ## 2. Choose tenant URLs
 
@@ -40,6 +41,7 @@ A disabled optional module stays in the codebase and can be enabled later withou
 - Set `SUPPORT_MAIL_ADDRESS` if support requests should also send email.
 - Keep `SMS_DRIVER=log` until the product chooses an SMS provider.
 - Keep `BROADCAST_CONNECTION=log` until realtime is enabled, then set the Reverb keys and `BROADCAST_CONNECTION=reverb`.
+- Keep `DEMO_ENABLED=false` on production. Use `php artisan demo:sync` after changing the flag. Demo login details are in the README. Central and tenant users share `/login`.
 
 ## 5. Add product-specific work
 

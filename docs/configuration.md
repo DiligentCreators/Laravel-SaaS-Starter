@@ -72,6 +72,48 @@ A provider button appears only when the module is enabled and that provider has 
 | `REVERB_APP_ID` / `REVERB_APP_KEY` / `REVERB_APP_SECRET` | Reverb application credentials.                     |
 | `REVERB_HOST` / `REVERB_PORT` / `REVERB_SCHEME`          | Reverb server location.                             |
 
+## Demo data
+
+| Variable        | Purpose                                                                |
+| --------------- | ---------------------------------------------------------------------- |
+| `DEMO_ENABLED`  | Seeds the demo catalog when `true`. Removes demo records when `false`. |
+| `DEMO_PASSWORD` | Shared password for seeded demo users. Default: `password`.            |
+
+Run `php artisan demo:sync` or `php artisan db:seed` after changing the flag. The seeder marks demo users and teams with `is_demo`, so disabling the flag does not delete real accounts.
+
+All demo users share `DEMO_PASSWORD`. Central users and tenant users sign in on the same `/login` screen. Local URL: `http://laravel-saas-starter.test/login`.
+
+Guests who open `/platform/tenants` or `/{slug}/dashboard` are redirected to `/login`. After login they return to that original page. Direct `/login` sends the user to their current team dashboard.
+
+Platform admin example: open `/platform/tenants`, sign in as `demo.platform@example.com` with `password`, then the tenant directory opens. Direct `/login` lands on `/demo-platform-admins-team/dashboard`; open `/platform/tenants` or click **Platform** in the sidebar.
+
+Tenant example: open `/demo-northwind/dashboard`, sign in as `demo-northwind.owner@example.com` with `password`, then the Northwind dashboard opens.
+
+`/platform` and `/platform/tenant` return `404`. Use `/platform/tenants`.
+
+### Central accounts
+
+| Email                       | Role                     | Where to go after login   |
+| --------------------------- | ------------------------ | ------------------------- |
+| `demo.platform@example.com` | Platform admin           | `/platform/tenants`       |
+| `demo.owner@example.com`    | Owner of `demo-central`  | `/demo-central/dashboard` |
+| `demo.admin@example.com`    | Admin of `demo-central`  | `/demo-central/dashboard` |
+| `demo.member@example.com`   | Member of `demo-central` | `/demo-central/dashboard` |
+
+### Tenant accounts
+
+| Tenant          | Slug             | Status      | Plan | Users                                                                                                       |
+| --------------- | ---------------- | ----------- | ---- | ----------------------------------------------------------------------------------------------------------- |
+| Northwind       | `demo-northwind` | Active      | Free | `demo-northwind.owner@example.com`, `demo-northwind.admin@example.com`, `demo-northwind.member@example.com` |
+| Contoso         | `demo-contoso`   | Active      | Pro  | `demo-contoso.owner@example.com`, `demo-contoso.admin@example.com`, `demo-contoso.member@example.com`       |
+| Fabrikam        | `demo-fabrikam`  | Suspended   | Free | `demo-fabrikam.owner@example.com`, `demo-fabrikam.admin@example.com`, `demo-fabrikam.member@example.com`    |
+| Adventure Works | `demo-adventure` | Deactivated | Pro  | `demo-adventure.owner@example.com`, `demo-adventure.admin@example.com`, `demo-adventure.member@example.com` |
+| Tailspin        | `demo-tailspin`  | Archived    | Free | `demo-tailspin.owner@example.com`, `demo-tailspin.admin@example.com`, `demo-tailspin.member@example.com`    |
+
+Each tenant user signs in with `DEMO_PASSWORD` and lands on `/{slug}/dashboard`. Suspended, deactivated, and archived tenants return `403` on tenant routes.
+
+Keep `DEMO_ENABLED=false` on production unless a short, controlled test needs the catalog.
+
 ## Billing
 
 Stripe remains the billing adapter:

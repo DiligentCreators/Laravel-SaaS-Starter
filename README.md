@@ -35,7 +35,7 @@ npm run build
 
 On macOS or Linux, use `cp .env.example .env` instead of `copy`.
 
-Configure `.env` before migrating. The example file defaults to MySQL and lists every foundation option, including module flags, domain settings, Socialite credentials, support mail, SMS, Stripe, and Reverb.
+Configure `.env` before migrating. The example file defaults to MySQL and lists every foundation option, including module flags, domain settings, Socialite credentials, support mail, SMS, Stripe, Reverb, and demo data.
 
 ## Local development
 
@@ -44,6 +44,87 @@ composer run dev
 ```
 
 The application is served by Laravel Herd at the project URL. Queue workers are required for invitation emails when `QUEUE_CONNECTION` is not `sync`.
+
+## Demo data
+
+`DEMO_ENABLED` controls a known testing catalog. The default is `false`.
+
+```bash
+php artisan demo:sync
+```
+
+`php artisan db:seed` uses the same flag. When the flag is `true`, the command creates four central users with different roles, one central organization, and five tenants of different types, each with its own owner, admin, and member. When the flag is `false`, the command removes only records marked as demo data.
+
+All demo accounts share `DEMO_PASSWORD`. The default password is `password`. Keep `DEMO_ENABLED=false` on production after testing.
+
+### Login screens
+
+Central users and tenant users share one login screen. There is no separate tenant login page.
+
+Local login URL: [http://laravel-saas-starter.test/login](http://laravel-saas-starter.test/login)
+
+If a guest opens a protected page, the app sends them to that same `/login` screen. After a successful login, Fortify returns them to the page they originally opened. If they opened `/login` directly, they land on their current team dashboard.
+
+The platform directory is `/platform/tenants`. `/platform` and `/platform/tenant` return `404`.
+
+#### Central platform admin example
+
+1. Open [http://laravel-saas-starter.test/platform/tenants](http://laravel-saas-starter.test/platform/tenants).
+2. The guest is redirected to [http://laravel-saas-starter.test/login](http://laravel-saas-starter.test/login).
+3. Sign in with:
+    - Email: `demo.platform@example.com`
+    - Password: `password`
+4. After login, the browser returns to `/platform/tenants` and shows the tenant directory.
+
+If you open `/login` first with the same account, you land on `/demo-platform-admins-team/dashboard`. Then click **Platform** in the sidebar, or open `/platform/tenants`.
+
+#### Central organization example
+
+1. Open [http://laravel-saas-starter.test/login](http://laravel-saas-starter.test/login).
+2. Sign in with:
+    - Email: `demo.owner@example.com`
+    - Password: `password`
+3. After login, the browser opens `/demo-central/dashboard`.
+
+Admin and member accounts for Central Demo use the same login screen and the same password. Their emails are in the table below.
+
+#### Tenant example
+
+1. Open [http://laravel-saas-starter.test/demo-northwind/dashboard](http://laravel-saas-starter.test/demo-northwind/dashboard).
+2. The guest is redirected to the same [http://laravel-saas-starter.test/login](http://laravel-saas-starter.test/login) screen.
+3. Sign in with:
+    - Email: `demo-northwind.owner@example.com`
+    - Password: `password`
+4. After login, the browser returns to `/demo-northwind/dashboard`.
+
+The other tenant owners, admins, and members use that same `/login` screen. Replace the Northwind email with the tenant account from the table below.
+
+### Central application
+
+Use these accounts to test the central application and platform administration.
+
+| Name                | Email                       | Role                     | Access                                                                                   |
+| ------------------- | --------------------------- | ------------------------ | ---------------------------------------------------------------------------------------- |
+| Demo Platform Admin | `demo.platform@example.com` | Platform admin           | After login, open `/platform/tenants`. Platform access does not grant tenant membership. |
+| Demo Owner          | `demo.owner@example.com`    | Owner of `demo-central`  | `/demo-central/dashboard`                                                                |
+| Demo Admin          | `demo.admin@example.com`    | Admin of `demo-central`  | `/demo-central/dashboard`                                                                |
+| Demo Member         | `demo.member@example.com`   | Member of `demo-central` | `/demo-central/dashboard`                                                                |
+
+The central organization is **Central Demo**, slug `demo-central`, status active, plan Free.
+
+### Demo tenants
+
+Each tenant has its own owner, admin, and member. Path URLs use the tenant slug, for example `/demo-northwind/dashboard`. Tenant users sign in on the same `/login` screen as central users.
+
+| Tenant          | Slug             | Status      | Plan | Owner                              | Admin                              | Member                              |
+| --------------- | ---------------- | ----------- | ---- | ---------------------------------- | ---------------------------------- | ----------------------------------- |
+| Northwind       | `demo-northwind` | Active      | Free | `demo-northwind.owner@example.com` | `demo-northwind.admin@example.com` | `demo-northwind.member@example.com` |
+| Contoso         | `demo-contoso`   | Active      | Pro  | `demo-contoso.owner@example.com`   | `demo-contoso.admin@example.com`   | `demo-contoso.member@example.com`   |
+| Fabrikam        | `demo-fabrikam`  | Suspended   | Free | `demo-fabrikam.owner@example.com`  | `demo-fabrikam.admin@example.com`  | `demo-fabrikam.member@example.com`  |
+| Adventure Works | `demo-adventure` | Deactivated | Pro  | `demo-adventure.owner@example.com` | `demo-adventure.admin@example.com` | `demo-adventure.member@example.com` |
+| Tailspin        | `demo-tailspin`  | Archived    | Free | `demo-tailspin.owner@example.com`  | `demo-tailspin.admin@example.com`  | `demo-tailspin.member@example.com`  |
+
+Active tenants can open their dashboard after login. Suspended, deactivated, and archived tenants reject tenant routes with `403`.
 
 ## Tests
 
