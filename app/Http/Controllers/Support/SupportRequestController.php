@@ -5,13 +5,13 @@ namespace App\Http\Controllers\Support;
 use App\Audit\AuditLogger;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Support\StoreSupportRequestRequest;
+use App\Mail\MailDelivery;
+use App\Mail\SupportRequestMail;
 use App\Models\SupportRequest;
 use App\Models\Team;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Mail\Message;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Facades\Mail;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -44,7 +44,7 @@ class SupportRequestController extends Controller
     /**
      * Store a support request for the current team.
      */
-    public function store(StoreSupportRequestRequest $request, Team $current_team, AuditLogger $auditLogger): RedirectResponse
+    public function store(StoreSupportRequestRequest $request, Team $current_team, AuditLogger $auditLogger, MailDelivery $mailDelivery): RedirectResponse
     {
         Gate::authorize('create', [SupportRequest::class, $current_team]);
 
@@ -59,13 +59,9 @@ class SupportRequestController extends Controller
         $supportAddress = config('product.support.address');
 
         if (is_string($supportAddress) && $supportAddress !== '') {
-            Mail::raw(
-                $supportRequest->message,
-                function (Message $message) use ($supportAddress, $supportRequest, $current_team, $request): void {
-                    $message->to($supportAddress)
-                        ->subject('['.$current_team->name.'] '.$supportRequest->subject)
-                        ->replyTo($request->user()->email, $request->user()->name);
-                },
+            $mailDelivery->send(
+                $supportAddress,
+                new SupportRequestMail($supportRequest, $current_team, $request->user()),
             );
         }
 

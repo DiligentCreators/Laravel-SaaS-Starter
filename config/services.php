@@ -18,6 +18,14 @@ return [
         'key' => env('POSTMARK_API_KEY'),
     ],
 
+    'mailgun' => [
+        'domain' => env('MAILGUN_DOMAIN'),
+        'secret' => env('MAILGUN_SECRET'),
+        'username' => env('MAILGUN_USERNAME'),
+        'region' => env('MAILGUN_REGION', 'us'),
+        'endpoint' => env('MAILGUN_ENDPOINT', 'api.mailgun.net'),
+    ],
+
     'resend' => [
         'key' => env('RESEND_API_KEY'),
     ],

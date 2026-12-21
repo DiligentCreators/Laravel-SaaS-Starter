@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use App\Concerns\HasTeams;
+use App\Notifications\Auth\ResetPassword as ResetPasswordNotification;
+use App\Notifications\Auth\VerifyEmail as VerifyEmailNotification;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -97,5 +99,21 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     public function isPlatformAdmin(): bool
     {
         return $this->platformAdmin()->exists();
+    }
+
+    /**
+     * Send the email verification notification.
+     */
+    public function sendEmailVerificationNotification(): void
+    {
+        $this->notify(new VerifyEmailNotification);
+    }
+
+    /**
+     * Send the password reset notification.
+     */
+    public function sendPasswordResetNotification(#[\SensitiveParameter] $token): void
+    {
+        $this->notify(new ResetPasswordNotification($token));
     }
 }

@@ -3,6 +3,7 @@
 namespace App\Notifications\Teams;
 
 use App\Models\TeamInvitation as TeamInvitationModel;
+use App\Notifications\Concerns\RespectsMailDelivery;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -11,6 +12,15 @@ use Illuminate\Notifications\Notification;
 class TeamInvitation extends Notification implements ShouldQueue
 {
     use Queueable;
+    use RespectsMailDelivery;
+
+    /**
+     * Invitation mail queues by default until platform settings change delivery.
+     */
+    protected function queuesMailByDefault(): bool
+    {
+        return true;
+    }
 
     /**
      * Create a new notification instance.

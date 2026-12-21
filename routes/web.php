@@ -9,7 +9,10 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Domains\TenantDomainController;
 use App\Http\Controllers\Files\StoredFileController;
 use App\Http\Controllers\Notifications\NotificationController;
+use App\Http\Controllers\Platform\EmailLogController;
 use App\Http\Controllers\Platform\ImpersonationController;
+use App\Http\Controllers\Platform\MailSettingController;
+use App\Http\Controllers\Platform\ProductSettingController;
 use App\Http\Controllers\Platform\TenantController as PlatformTenantController;
 use App\Http\Controllers\Settings\TeamSettingsController;
 use App\Http\Controllers\Support\SupportRequestController;
@@ -99,6 +102,15 @@ Route::middleware(['auth', 'verified', 'module:platform', EnsurePlatformAdmin::c
         Route::get('tenants/{team}', [PlatformTenantController::class, 'show'])->name('tenants.show');
         Route::patch('tenants/{team}/status', [PlatformTenantController::class, 'updateStatus'])->name('tenants.status');
         Route::post('tenants/{team}/members/{user}/impersonate', [ImpersonationController::class, 'store'])->name('impersonation.store');
+        Route::get('product', [ProductSettingController::class, 'edit'])->name('product.edit');
+        Route::put('product', [ProductSettingController::class, 'update'])->name('product.update');
+        Route::get('mail', [MailSettingController::class, 'edit'])->name('mail.edit');
+        Route::put('mail', [MailSettingController::class, 'update'])->name('mail.update');
+        Route::post('mail/test', [MailSettingController::class, 'test'])
+            ->middleware('throttle:mail-test')
+            ->name('mail.test');
+        Route::get('email-logs', [EmailLogController::class, 'index'])->name('email-logs.index');
+        Route::get('email-logs/{emailLog}', [EmailLogController::class, 'show'])->name('email-logs.show');
     });
 
 Route::middleware(['auth'])->group(function () {
