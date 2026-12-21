@@ -14,7 +14,11 @@ class MailSettings
      */
     public function current(): ?MailSetting
     {
-        if (! Schema::hasTable('mail_settings')) {
+        try {
+            if (! Schema::hasTable('mail_settings')) {
+                return null;
+            }
+        } catch (\Throwable) {
             return null;
         }
 

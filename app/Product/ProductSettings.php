@@ -26,7 +26,11 @@ class ProductSettings
      */
     public function current(): ?ProductSetting
     {
-        if (! Schema::hasTable('product_settings')) {
+        try {
+            if (! Schema::hasTable('product_settings')) {
+                return null;
+            }
+        } catch (\Throwable) {
             return null;
         }
 
