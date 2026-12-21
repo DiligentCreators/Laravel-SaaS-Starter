@@ -7,6 +7,7 @@ use App\Enums\TeamRole;
 use App\Enums\TenantStatus;
 use Database\Factories\TeamFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -22,6 +23,7 @@ use Laravel\Cashier\Billable;
  * @property string $name
  * @property string $slug
  * @property bool $is_personal
+ * @property bool $is_demo
  * @property TenantStatus $status
  * @property int|null $plan_id
  * @property string $timezone
@@ -38,6 +40,7 @@ use Laravel\Cashier\Billable;
  * @property-read Collection<int, SupportRequest> $supportRequests
  */
 #[Fillable(['name', 'slug', 'is_personal'])]
+#[Hidden(['is_demo'])]
 class Team extends Model
 {
     /** @use HasFactory<TeamFactory> */
@@ -52,6 +55,7 @@ class Team extends Model
         'status' => 'active',
         'timezone' => 'UTC',
         'locale' => 'en',
+        'is_demo' => false,
     ];
 
     /**
@@ -174,6 +178,7 @@ class Team extends Model
     {
         return [
             'is_personal' => 'boolean',
+            'is_demo' => 'boolean',
             'status' => TenantStatus::class,
         ];
     }

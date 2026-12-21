@@ -41,5 +41,7 @@
         <env name="PRODUCT_MODULE_SUPPORT" value="false"/>
         <env name="PRODUCT_MODULE_REALTIME" value="false"/>
         <env name="SMS_DRIVER" value="log"/>
+        <env name="DEMO_ENABLED" value="false"/>
+        <env name="DEMO_PASSWORD" value="password"/>
     </php>
 </phpunit>
