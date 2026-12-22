@@ -37,6 +37,8 @@ Optional modules default to disabled:
 
 Set a flag to `true` or `false`. A disabled module returns `404`.
 
+Platform administrators can override these values from `/platform/product` after migrating. Saved product settings also cover tenant identification, support mail, Socialite, SMS, Stripe, Reverb, and the demo catalog flag. Secrets stay encrypted and are never returned to the browser.
+
 ## Domains
 
 | Variable                             | Purpose                                             |
@@ -113,6 +115,19 @@ Tenant example: open `/demo-northwind/dashboard`, sign in as `demo-northwind.own
 Each tenant user signs in with `DEMO_PASSWORD` and lands on `/{slug}/dashboard`. Suspended, deactivated, and archived tenants return `403` on tenant routes.
 
 Keep `DEMO_ENABLED=false` on production unless a short, controlled test needs the catalog.
+
+## Mail
+
+Platform administrators can manage mail from `/platform/mail` after the first migration. Saved settings override the environment values below.
+
+| Variable                                                                    | Purpose                                                             |
+| --------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| `MAIL_MAILER`                                                               | Fallback driver before platform settings are saved. Default: `log`. |
+| `MAIL_FROM_ADDRESS` / `MAIL_FROM_NAME`                                      | Fallback sender identity.                                           |
+| `POSTMARK_API_KEY`                                                          | Optional Postmark server token fallback.                            |
+| `MAILGUN_DOMAIN` / `MAILGUN_USERNAME` / `MAILGUN_SECRET` / `MAILGUN_REGION` | Optional Mailgun SMTP fallback. Region is `us` or `eu`.             |
+
+The platform mail form supports `log`, `smtp`, `postmark`, and `mailgun`. Postmark and Mailgun send through each provider's SMTP endpoint. Delivery can be `queue` or `request`. Every outgoing message is stored in the email log.
 
 ## Billing
 

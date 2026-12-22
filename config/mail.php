@@ -54,11 +54,24 @@ return [
         ],
 
         'postmark' => [
-            'transport' => 'postmark',
-            // 'message_stream_id' => env('POSTMARK_MESSAGE_STREAM_ID'),
-            // 'client' => [
-            //     'timeout' => 5,
-            // ],
+            'transport' => 'smtp',
+            'scheme' => 'smtp',
+            'host' => 'smtp.postmarkapp.com',
+            'port' => 587,
+            'username' => env('POSTMARK_API_KEY'),
+            'password' => env('POSTMARK_API_KEY'),
+            'timeout' => null,
+            'message_stream_id' => env('POSTMARK_MESSAGE_STREAM_ID'),
+        ],
+
+        'mailgun' => [
+            'transport' => 'smtp',
+            'scheme' => 'smtp',
+            'host' => env('MAILGUN_REGION') === 'eu' ? 'smtp.eu.mailgun.org' : 'smtp.mailgun.org',
+            'port' => 587,
+            'username' => env('MAILGUN_USERNAME'),
+            'password' => env('MAILGUN_SECRET'),
+            'timeout' => null,
         ],
 
         'resend' => [

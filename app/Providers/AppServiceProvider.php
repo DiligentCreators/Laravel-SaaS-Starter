@@ -6,7 +6,9 @@ use App\Billing\PaymentProvider;
 use App\Billing\StripePaymentProvider;
 use App\Domains\Contracts\DnsRecordLookup;
 use App\Domains\PhpDnsRecordLookup;
+use App\Mail\ApplyMailSettings;
 use App\Models\Team;
+use App\Product\ApplyProductSettings;
 use App\Sms\Contracts\SmsSender;
 use App\Sms\LogSmsSender;
 use App\Tenancy\TenantContext;
@@ -49,6 +51,21 @@ class AppServiceProvider extends ServiceProvider
         $this->configureDefaults();
         $this->configureTenantQueueContext();
         $this->configureRateLimiting();
+        $this->configurePlatformSettings();
+    }
+
+    /**
+     * Apply platform product and mail settings for HTTP requests and queued work.
+     */
+    protected function configurePlatformSettings(): void
+    {
+        app(ApplyProductSettings::class)->apply();
+        app(ApplyMailSettings::class)->apply();
+
+        Queue::before(function (): void {
+            app(ApplyProductSettings::class)->apply();
+            app(ApplyMailSettings::class)->apply();
+        });
     }
 
     /**
@@ -62,6 +79,10 @@ class AppServiceProvider extends ServiceProvider
 
         RateLimiter::for('api-tokens', function (Request $request) {
             return Limit::perMinute(5)->by(strtolower((string) $request->input('email')).'|'.$request->ip());
+        });
+
+        RateLimiter::for('mail-test', function (Request $request) {
+            return Limit::perMinute(5)->by((string) $request->user()?->id);
         });
     }
 

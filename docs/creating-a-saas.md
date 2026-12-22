@@ -34,9 +34,12 @@ Turn these on only when required:
 
 A disabled optional module stays in the codebase and can be enabled later without rebuilding the foundation.
 
+For demonstrations and local testing, sign in as a platform administrator and use `/platform/product` to enable or disable modules and configure integrations from the UI.
+
 ## 4. Configure integrations
 
 - Add Stripe keys before taking payments.
+- After migrating, sign in as a platform administrator and set the mail driver, Postmark or Mailgun credentials, and queue or on-request delivery from `/platform/mail`.
 - Add Google or GitHub credentials before enabling Socialite.
 - Set `SUPPORT_MAIL_ADDRESS` if support requests should also send email.
 - Keep `SMS_DRIVER=log` until the product chooses an SMS provider.

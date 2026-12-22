@@ -103,12 +103,12 @@ The other tenant owners, admins, and members use that same `/login` screen. Repl
 
 Use these accounts to test the central application and platform administration.
 
-| Name                | Email                       | Role                     | Access                                                                                   |
-| ------------------- | --------------------------- | ------------------------ | ---------------------------------------------------------------------------------------- |
-| Demo Platform Admin | `demo.platform@example.com` | Platform admin           | After login, open `/platform/tenants`. Platform access does not grant tenant membership. |
-| Demo Owner          | `demo.owner@example.com`    | Owner of `demo-central`  | `/demo-central/dashboard`                                                                |
-| Demo Admin          | `demo.admin@example.com`    | Admin of `demo-central`  | `/demo-central/dashboard`                                                                |
-| Demo Member         | `demo.member@example.com`   | Member of `demo-central` | `/demo-central/dashboard`                                                                |
+| Name                | Email                       | Role                     | Access                    |                |                                                                                          |
+| ------------------- | --------------------------- | ------------------------ | ------------------------- | -------------- | ---------------------------------------------------------------------------------------- |
+| Demo Platform Admin | `demo.platform@example.com` |                          |                           | Platform admin | After login, open `/platform/tenants`. Platform access does not grant tenant membership. |
+| Demo Owner          | `demo.owner@example.com`    | Owner of `demo-central`  | `/demo-central/dashboard` |                |                                                                                          |
+| Demo Admin          | `demo.admin@example.com`    | Admin of `demo-central`  | `/demo-central/dashboard` |                |                                                                                          |
+| Demo Member         | `demo.member@example.com`   | Member of `demo-central` | `/demo-central/dashboard` |                |                                                                                          |
 
 The central organization is **Central Demo**, slug `demo-central`, status active, plan Free.
 
@@ -150,7 +150,7 @@ composer test
 - Membership suspension and team branches with server-side access checks
 - Local plans, seat and branch entitlements, and Stripe checkout through Cashier
 - In-app notifications, append-only team audit logs, team timezone and language settings, and private tenant file storage
-- Platform administration with a tenant directory, lifecycle status changes, and audited impersonation
+- Platform administration with a tenant directory, lifecycle status changes, audited impersonation, product settings, mail settings, and email logs
 - Versioned Sanctum API tokens with abilities, expiration, revocation, and rate limits
 - Product configuration, module flags, custom domain verification, and optional integration skeletons
 
@@ -167,6 +167,8 @@ The public name remains **Team**. Internally, each team is a tenant.
 - Identity operations such as listing a user's teams and pending invitations intentionally bypass the tenant scope.
 - Platform administrators use `/platform` routes. Platform access does not grant tenant membership. Support access requires explicit impersonation, which is written to the audit log.
 - Grant platform access with `php artisan platform-admin:grant {email}`.
+- Platform administrators can enable modules, set tenant identification, and configure Socialite, support, SMS, Stripe, Reverb, and demo flags from `/platform/product`.
+- Platform administrators can set the mail driver, Postmark or Mailgun credentials, queue or on-request delivery, and review email logs from `/platform/mail` and `/platform/email-logs`.
 - API clients authenticate with Sanctum bearer tokens against `/api/v1`. Tokens are created from account settings or `POST /api/v1/tokens`, carry explicit abilities, and expire after 30 days.
 
 ## Product configuration

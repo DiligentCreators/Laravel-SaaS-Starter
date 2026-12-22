@@ -1,0 +1,390 @@
+import { Form, Head, usePage } from '@inertiajs/react';
+import { useState } from 'react';
+import Heading from '@/components/heading';
+import InputError from '@/components/input-error';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { edit, test, update } from '@/routes/platform/mail';
+
+type Option = {
+    value: string;
+    label: string;
+};
+
+type Settings = {
+    mailer: string;
+    delivery: string;
+    from_address: string;
+    from_name: string;
+    smtp_host: string | null;
+    smtp_port: number | null;
+    smtp_username: string | null;
+    smtp_scheme: string | null;
+    smtp_password_configured: boolean;
+    postmark_token_configured: boolean;
+    postmark_message_stream: string | null;
+    mailgun_domain: string | null;
+    mailgun_region: string;
+    mailgun_username: string | null;
+    mailgun_secret_configured: boolean;
+};
+
+type Props = {
+    settings: Settings;
+    mailers: Option[];
+    deliveries: Option[];
+};
+
+export default function PlatformMailEdit({
+    settings,
+    mailers,
+    deliveries,
+}: Props) {
+    const { auth } = usePage().props;
+    const [mailer, setMailer] = useState(settings.mailer);
+
+    return (
+        <>
+            <Head title="Mail settings" />
+
+            <div className="flex h-full flex-1 flex-col gap-6 p-4">
+                <Heading
+                    title="Mail settings"
+                    description="Choose Postmark, Mailgun, SMTP, or log delivery, then decide whether mail is queued or sent on request"
+                />
+
+                <Form
+                    {...update.form()}
+                    className="flex max-w-xl flex-col gap-4 rounded-lg border p-4"
+                >
+                    {({ errors, processing }) => (
+                        <>
+                            <div className="grid gap-2">
+                                <Label htmlFor="mailer">Mail driver</Label>
+                                <select
+                                    id="mailer"
+                                    name="mailer"
+                                    value={mailer}
+                                    onChange={(event) =>
+                                        setMailer(event.target.value)
+                                    }
+                                    className="h-9 rounded-md border border-input bg-transparent px-3 text-sm"
+                                >
+                                    {mailers.map((option) => (
+                                        <option
+                                            key={option.value}
+                                            value={option.value}
+                                        >
+                                            {option.label}
+                                        </option>
+                                    ))}
+                                </select>
+                                <InputError message={errors.mailer} />
+                            </div>
+
+                            <div className="grid gap-2">
+                                <Label htmlFor="delivery">Delivery</Label>
+                                <select
+                                    id="delivery"
+                                    name="delivery"
+                                    defaultValue={settings.delivery}
+                                    className="h-9 rounded-md border border-input bg-transparent px-3 text-sm"
+                                >
+                                    {deliveries.map((option) => (
+                                        <option
+                                            key={option.value}
+                                            value={option.value}
+                                        >
+                                            {option.label}
+                                        </option>
+                                    ))}
+                                </select>
+                                <p className="text-sm text-muted-foreground">
+                                    Queue sends mail in the background. On
+                                    request sends mail during the current
+                                    request.
+                                </p>
+                                <InputError message={errors.delivery} />
+                            </div>
+
+                            <div className="grid gap-2">
+                                <Label htmlFor="from_address">
+                                    From address
+                                </Label>
+                                <Input
+                                    id="from_address"
+                                    name="from_address"
+                                    type="email"
+                                    defaultValue={settings.from_address}
+                                    required
+                                />
+                                <InputError message={errors.from_address} />
+                            </div>
+
+                            <div className="grid gap-2">
+                                <Label htmlFor="from_name">From name</Label>
+                                <Input
+                                    id="from_name"
+                                    name="from_name"
+                                    defaultValue={settings.from_name}
+                                    required
+                                />
+                                <InputError message={errors.from_name} />
+                            </div>
+
+                            {mailer === 'smtp' && (
+                                <>
+                                    <div className="grid gap-2">
+                                        <Label htmlFor="smtp_host">
+                                            SMTP host
+                                        </Label>
+                                        <Input
+                                            id="smtp_host"
+                                            name="smtp_host"
+                                            defaultValue={
+                                                settings.smtp_host ?? ''
+                                            }
+                                        />
+                                        <InputError
+                                            message={errors.smtp_host}
+                                        />
+                                    </div>
+                                    <div className="grid gap-2">
+                                        <Label htmlFor="smtp_port">
+                                            SMTP port
+                                        </Label>
+                                        <Input
+                                            id="smtp_port"
+                                            name="smtp_port"
+                                            type="number"
+                                            defaultValue={
+                                                settings.smtp_port ?? 587
+                                            }
+                                        />
+                                        <InputError
+                                            message={errors.smtp_port}
+                                        />
+                                    </div>
+                                    <div className="grid gap-2">
+                                        <Label htmlFor="smtp_username">
+                                            SMTP username
+                                        </Label>
+                                        <Input
+                                            id="smtp_username"
+                                            name="smtp_username"
+                                            defaultValue={
+                                                settings.smtp_username ?? ''
+                                            }
+                                        />
+                                        <InputError
+                                            message={errors.smtp_username}
+                                        />
+                                    </div>
+                                    <div className="grid gap-2">
+                                        <Label htmlFor="smtp_password">
+                                            SMTP password
+                                        </Label>
+                                        <Input
+                                            id="smtp_password"
+                                            name="smtp_password"
+                                            type="password"
+                                            placeholder={
+                                                settings.smtp_password_configured
+                                                    ? 'Leave blank to keep the saved password'
+                                                    : 'SMTP password'
+                                            }
+                                        />
+                                        <InputError
+                                            message={errors.smtp_password}
+                                        />
+                                    </div>
+                                    <div className="grid gap-2">
+                                        <Label htmlFor="smtp_scheme">
+                                            SMTP scheme
+                                        </Label>
+                                        <select
+                                            id="smtp_scheme"
+                                            name="smtp_scheme"
+                                            defaultValue={
+                                                settings.smtp_scheme ?? 'smtp'
+                                            }
+                                            className="h-9 rounded-md border border-input bg-transparent px-3 text-sm"
+                                        >
+                                            <option value="smtp">SMTP</option>
+                                            <option value="smtps">SMTPS</option>
+                                        </select>
+                                        <InputError
+                                            message={errors.smtp_scheme}
+                                        />
+                                    </div>
+                                </>
+                            )}
+
+                            {mailer === 'postmark' && (
+                                <>
+                                    <div className="grid gap-2">
+                                        <Label htmlFor="postmark_token">
+                                            Postmark server token
+                                        </Label>
+                                        <Input
+                                            id="postmark_token"
+                                            name="postmark_token"
+                                            type="password"
+                                            placeholder={
+                                                settings.postmark_token_configured
+                                                    ? 'Leave blank to keep the saved token'
+                                                    : 'Postmark server token'
+                                            }
+                                        />
+                                        <InputError
+                                            message={errors.postmark_token}
+                                        />
+                                    </div>
+                                    <div className="grid gap-2">
+                                        <Label htmlFor="postmark_message_stream">
+                                            Message stream
+                                        </Label>
+                                        <Input
+                                            id="postmark_message_stream"
+                                            name="postmark_message_stream"
+                                            defaultValue={
+                                                settings.postmark_message_stream ??
+                                                ''
+                                            }
+                                            placeholder="outbound"
+                                        />
+                                        <InputError
+                                            message={
+                                                errors.postmark_message_stream
+                                            }
+                                        />
+                                    </div>
+                                </>
+                            )}
+
+                            {mailer === 'mailgun' && (
+                                <>
+                                    <div className="grid gap-2">
+                                        <Label htmlFor="mailgun_domain">
+                                            Mailgun domain
+                                        </Label>
+                                        <Input
+                                            id="mailgun_domain"
+                                            name="mailgun_domain"
+                                            defaultValue={
+                                                settings.mailgun_domain ?? ''
+                                            }
+                                        />
+                                        <InputError
+                                            message={errors.mailgun_domain}
+                                        />
+                                    </div>
+                                    <div className="grid gap-2">
+                                        <Label htmlFor="mailgun_region">
+                                            Mailgun region
+                                        </Label>
+                                        <select
+                                            id="mailgun_region"
+                                            name="mailgun_region"
+                                            defaultValue={
+                                                settings.mailgun_region
+                                            }
+                                            className="h-9 rounded-md border border-input bg-transparent px-3 text-sm"
+                                        >
+                                            <option value="us">
+                                                United States
+                                            </option>
+                                            <option value="eu">Europe</option>
+                                        </select>
+                                        <InputError
+                                            message={errors.mailgun_region}
+                                        />
+                                    </div>
+                                    <div className="grid gap-2">
+                                        <Label htmlFor="mailgun_username">
+                                            Mailgun SMTP username
+                                        </Label>
+                                        <Input
+                                            id="mailgun_username"
+                                            name="mailgun_username"
+                                            defaultValue={
+                                                settings.mailgun_username ?? ''
+                                            }
+                                        />
+                                        <InputError
+                                            message={errors.mailgun_username}
+                                        />
+                                    </div>
+                                    <div className="grid gap-2">
+                                        <Label htmlFor="mailgun_secret">
+                                            Mailgun SMTP password
+                                        </Label>
+                                        <Input
+                                            id="mailgun_secret"
+                                            name="mailgun_secret"
+                                            type="password"
+                                            placeholder={
+                                                settings.mailgun_secret_configured
+                                                    ? 'Leave blank to keep the saved password'
+                                                    : 'Mailgun SMTP password'
+                                            }
+                                        />
+                                        <InputError
+                                            message={errors.mailgun_secret}
+                                        />
+                                    </div>
+                                </>
+                            )}
+
+                            <div>
+                                <Button disabled={processing}>
+                                    Save mail settings
+                                </Button>
+                            </div>
+                        </>
+                    )}
+                </Form>
+
+                <Form
+                    {...test.form()}
+                    className="flex max-w-xl flex-col gap-4 rounded-lg border p-4"
+                >
+                    {({ errors, processing }) => (
+                        <>
+                            <Heading
+                                title="Send a test email"
+                                description="The test message uses the saved driver and is written to the email log"
+                            />
+                            <div className="grid gap-2">
+                                <Label htmlFor="recipient">Recipient</Label>
+                                <Input
+                                    id="recipient"
+                                    name="recipient"
+                                    type="email"
+                                    defaultValue={auth.user?.email ?? ''}
+                                    required
+                                />
+                                <InputError message={errors.recipient} />
+                            </div>
+                            <div>
+                                <Button disabled={processing} variant="outline">
+                                    Send test email
+                                </Button>
+                            </div>
+                        </>
+                    )}
+                </Form>
+            </div>
+        </>
+    );
+}
+
+PlatformMailEdit.layout = {
+    breadcrumbs: [
+        {
+            title: 'Mail settings',
+            href: edit(),
+        },
+    ],
+};

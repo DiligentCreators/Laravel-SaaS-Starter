@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react';
-import { Building2 } from 'lucide-react';
+import { Building2, Mail, ScrollText, SlidersHorizontal } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { NavMain } from '@/components/nav-main';
 import { NavUser } from '@/components/nav-user';
@@ -12,6 +12,9 @@ import {
     SidebarMenuButton,
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
+import { index as emailLogsIndex } from '@/routes/platform/email-logs';
+import { edit as mailEdit } from '@/routes/platform/mail';
+import { edit as productEdit } from '@/routes/platform/product';
 import { index as tenantsIndex } from '@/routes/platform/tenants';
 import type { NavItem } from '@/types';
 
@@ -21,6 +24,21 @@ export function PlatformSidebar() {
             title: 'Tenants',
             href: tenantsIndex(),
             icon: Building2,
+        },
+        {
+            title: 'Product settings',
+            href: productEdit(),
+            icon: SlidersHorizontal,
+        },
+        {
+            title: 'Mail settings',
+            href: mailEdit(),
+            icon: Mail,
+        },
+        {
+            title: 'Email logs',
+            href: emailLogsIndex(),
+            icon: ScrollText,
         },
     ];
 
