@@ -68,6 +68,6 @@ class ImpersonationController extends Controller
             $impersonated,
         );
 
-        return to_route('platform.tenants.index');
+        return to_route('platform.overview');
     }
 }

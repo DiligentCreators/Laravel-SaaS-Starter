@@ -55,6 +55,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('settings/teams/{team}/members/{user}/reactivate', [TeamMemberController::class, 'reactivate'])->name('teams.members.reactivate');
 
         Route::post('settings/teams/{team}/invitations', [TeamInvitationController::class, 'store'])->name('teams.invitations.store');
+        Route::post('settings/teams/{team}/invitations/{invitation}/resend', [TeamInvitationController::class, 'resend'])
+            ->middleware('throttle:invitation-resend')
+            ->scopeBindings()
+            ->name('teams.invitations.resend');
         Route::delete('settings/teams/{team}/invitations/{invitation}', [TeamInvitationController::class, 'destroy'])
             ->scopeBindings()
             ->name('teams.invitations.destroy');

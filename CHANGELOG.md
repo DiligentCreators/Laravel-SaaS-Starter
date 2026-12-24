@@ -14,6 +14,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Encrypted Web Push settings at `/platform/web-push`, VAPID key generation, browser subscriptions, and a notifications opt-in.
 - Runtime settings cache for mail, product, and Web Push, invalidated on save.
 - Stripe webhook tests that prove the encrypted database secret is used, with `.env` fallback.
+- Central tenant creation, overview dashboard, and searchable audit-log viewer.
+- Tenant invitation resend with expiry refresh, throttling, and audit events.
 
 ### Fixed
 

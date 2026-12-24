@@ -116,7 +116,7 @@ test('impersonation can be stopped', function () {
 
     $this
         ->delete(route('impersonation.destroy'))
-        ->assertRedirect(route('platform.tenants.index'));
+        ->assertRedirect(route('platform.overview'));
 
     $this->assertAuthenticatedAs($admin);
 
@@ -139,6 +139,26 @@ test('platform administrators cannot be impersonated', function () {
         ->assertForbidden();
 
     $this->assertAuthenticatedAs($admin);
+});
+
+test('nested impersonation is rejected', function () {
+    $admin = User::factory()->platformAdmin()->create();
+    $owner = User::factory()->create();
+    $member = User::factory()->create();
+    $team = Team::factory()->create();
+
+    $team->members()->attach($owner, ['role' => TeamRole::Owner->value]);
+    $team->members()->attach($member, ['role' => TeamRole::Member->value]);
+
+    $this
+        ->actingAs($admin)
+        ->post(route('platform.impersonation.store', [$team, $owner]));
+
+    $this
+        ->post(route('platform.impersonation.store', [$team, $member]))
+        ->assertForbidden();
+
+    $this->assertAuthenticatedAs($owner);
 });
 
 test('users cannot impersonate members of another team through a tenant they do not belong to', function () {

@@ -2,7 +2,7 @@ import { Head, Link } from '@inertiajs/react';
 import Heading from '@/components/heading';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { index, show } from '@/routes/platform/tenants';
+import { create, index, show } from '@/routes/platform/tenants';
 
 type Tenant = {
     id: number;
@@ -25,10 +25,15 @@ export default function PlatformTenantsIndex({ tenants }: Props) {
             <Head title="Tenants" />
 
             <div className="flex h-full flex-1 flex-col gap-6 p-4">
-                <Heading
-                    title="Tenants"
-                    description="Review teams and their lifecycle status"
-                />
+                <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+                    <Heading
+                        title="Tenants"
+                        description="Review teams and their lifecycle status"
+                    />
+                    <Button asChild>
+                        <Link href={create()}>Create tenant</Link>
+                    </Button>
+                </div>
 
                 <div className="space-y-3">
                     {tenants.length === 0 ? (

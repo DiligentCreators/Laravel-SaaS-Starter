@@ -9,9 +9,11 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Domains\TenantDomainController;
 use App\Http\Controllers\Files\StoredFileController;
 use App\Http\Controllers\Notifications\NotificationController;
+use App\Http\Controllers\Platform\AuditLogController as PlatformAuditLogController;
 use App\Http\Controllers\Platform\EmailLogController;
 use App\Http\Controllers\Platform\ImpersonationController;
 use App\Http\Controllers\Platform\MailSettingController;
+use App\Http\Controllers\Platform\OverviewController;
 use App\Http\Controllers\Platform\ProductSettingController;
 use App\Http\Controllers\Platform\TenantController as PlatformTenantController;
 use App\Http\Controllers\Platform\WebPushSettingController;
@@ -106,7 +108,10 @@ Route::middleware(['auth', 'verified', 'module:platform', EnsurePlatformAdmin::c
     ->prefix('platform')
     ->name('platform.')
     ->group(function () {
+        Route::get('/', OverviewController::class)->name('overview');
         Route::get('tenants', [PlatformTenantController::class, 'index'])->name('tenants.index');
+        Route::get('tenants/create', [PlatformTenantController::class, 'create'])->name('tenants.create');
+        Route::post('tenants', [PlatformTenantController::class, 'store'])->name('tenants.store');
         Route::get('tenants/{team}', [PlatformTenantController::class, 'show'])->name('tenants.show');
         Route::patch('tenants/{team}/status', [PlatformTenantController::class, 'updateStatus'])->name('tenants.status');
         Route::post('tenants/{team}/members/{user}/impersonate', [ImpersonationController::class, 'store'])->name('impersonation.store');
@@ -127,6 +132,7 @@ Route::middleware(['auth', 'verified', 'module:platform', EnsurePlatformAdmin::c
             ->name('web-push.test');
         Route::get('email-logs', [EmailLogController::class, 'index'])->name('email-logs.index');
         Route::get('email-logs/{emailLog}', [EmailLogController::class, 'show'])->name('email-logs.show');
+        Route::get('audit-logs', [PlatformAuditLogController::class, 'index'])->name('audit-logs.index');
     });
 
 Route::middleware(['auth'])->group(function () {
