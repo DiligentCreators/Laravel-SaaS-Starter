@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\ApplyPlatformSettings;
 use App\Http\Middleware\EnsureProductModule;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
@@ -31,10 +32,12 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
 
         $middleware->web(prepend: [
+            ApplyPlatformSettings::class,
             InitializeTenantContext::class,
         ]);
 
         $middleware->api(prepend: [
+            ApplyPlatformSettings::class,
             InitializeTenantContext::class,
         ]);
 

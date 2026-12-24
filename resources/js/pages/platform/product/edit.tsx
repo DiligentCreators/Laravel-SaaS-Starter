@@ -1,10 +1,11 @@
-import { Form, Head } from '@inertiajs/react';
+import { Form, Head, Link } from '@inertiajs/react';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { edit, update } from '@/routes/platform/product';
+import { edit as webPushEdit } from '@/routes/platform/web-push';
 
 type Option = {
     value: string;
@@ -68,6 +69,18 @@ export default function PlatformProductEdit({
                     title="Product settings"
                     description="Enable modules, set tenant URLs, and configure integrations from the UI without editing .env for every demo"
                 />
+
+                <p className="text-sm text-muted-foreground">
+                    Mail is configured on the mail settings page. Browser
+                    notifications are configured on the{' '}
+                    <Link
+                        href={webPushEdit()}
+                        className="underline underline-offset-4"
+                    >
+                        Web Push settings
+                    </Link>{' '}
+                    page.
+                </p>
 
                 <Form
                     {...update.form()}

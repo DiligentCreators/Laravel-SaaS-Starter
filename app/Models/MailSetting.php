@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\MailDelivery;
 use App\Enums\MailDriver;
+use App\Settings\RuntimeSettingsCache;
 use Database\Factories\MailSettingFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -69,5 +70,19 @@ class MailSetting extends Model
             'postmark_token' => 'encrypted',
             'mailgun_secret' => 'encrypted',
         ];
+    }
+
+    /**
+     * Invalidate cached mail settings after writes.
+     */
+    protected static function booted(): void
+    {
+        static::saved(function (): void {
+            app(RuntimeSettingsCache::class)->forget(RuntimeSettingsCache::MAIL);
+        });
+
+        static::deleted(function (): void {
+            app(RuntimeSettingsCache::class)->forget(RuntimeSettingsCache::MAIL);
+        });
     }
 }

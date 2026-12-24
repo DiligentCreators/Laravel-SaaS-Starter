@@ -20,6 +20,11 @@ declare module '@inertiajs/core' {
             unreadNotifications: number;
             isPlatformAdmin: boolean;
             impersonating: boolean;
+            webPush: {
+                enabled: boolean;
+                publicKey: string | null;
+                ready: boolean;
+            };
             [key: string]: unknown;
         };
     }

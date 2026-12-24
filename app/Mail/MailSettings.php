@@ -5,24 +5,40 @@ namespace App\Mail;
 use App\Enums\MailDelivery as MailDeliveryMode;
 use App\Enums\MailDriver;
 use App\Models\MailSetting;
+use App\Settings\RuntimeSettingsCache;
 use Illuminate\Support\Facades\Schema;
+use Throwable;
 
 class MailSettings
 {
+    public function __construct(private RuntimeSettingsCache $cache) {}
+
     /**
      * Get the stored platform mail settings, if the table is ready.
      */
     public function current(): ?MailSetting
     {
-        try {
-            if (! Schema::hasTable('mail_settings')) {
-                return null;
-            }
-        } catch (\Throwable) {
+        $attributes = $this->cache->remember(
+            RuntimeSettingsCache::MAIL,
+            'mail_settings',
+            function (): ?array {
+                try {
+                    if (! Schema::hasTable('mail_settings')) {
+                        return null;
+                    }
+                } catch (Throwable) {
+                    return null;
+                }
+
+                return MailSetting::query()->first()?->getAttributes();
+            },
+        );
+
+        if (! is_array($attributes)) {
             return null;
         }
 
-        return MailSetting::query()->first();
+        return (new MailSetting)->newFromBuilder($attributes);
     }
 
     /**

@@ -1,5 +1,11 @@
 import { Link } from '@inertiajs/react';
-import { Building2, Mail, ScrollText, SlidersHorizontal } from 'lucide-react';
+import {
+    Bell,
+    Building2,
+    Mail,
+    ScrollText,
+    SlidersHorizontal,
+} from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { NavMain } from '@/components/nav-main';
 import { NavUser } from '@/components/nav-user';
@@ -15,6 +21,7 @@ import {
 import { index as emailLogsIndex } from '@/routes/platform/email-logs';
 import { edit as mailEdit } from '@/routes/platform/mail';
 import { edit as productEdit } from '@/routes/platform/product';
+import { edit as webPushEdit } from '@/routes/platform/web-push';
 import { index as tenantsIndex } from '@/routes/platform/tenants';
 import type { NavItem } from '@/types';
 
@@ -34,6 +41,11 @@ export function PlatformSidebar() {
             title: 'Mail settings',
             href: mailEdit(),
             icon: Mail,
+        },
+        {
+            title: 'Web Push',
+            href: webPushEdit(),
+            icon: Bell,
         },
         {
             title: 'Email logs',

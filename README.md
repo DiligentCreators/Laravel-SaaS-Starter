@@ -51,6 +51,7 @@ php artisan platform-admin:grant {email}
 3. Sign in and open `/platform/tenants`.
 4. Configure mail at `/platform/mail`.
 5. Configure product identity, modules, Stripe, and optional integrations at `/platform/product`.
+6. Configure Web Push at `/platform/web-push`.
 
 Saved platform settings override `.env`. Secrets are encrypted at rest, stay write-only in the UI, and are never returned to the browser. The application never writes `.env` from a web request.
 
@@ -169,7 +170,7 @@ composer test
 - Membership suspension and team branches with server-side access checks
 - Local plans, seat and branch entitlements, and Stripe checkout through Cashier
 - In-app notifications, append-only team audit logs, team timezone and language settings, and private tenant file storage
-- Platform administration with a tenant directory, lifecycle status changes, audited impersonation, UI-managed product settings, UI-managed mail settings, and email logs
+- Platform administration with a tenant directory, lifecycle status changes, audited impersonation, UI-managed product settings, UI-managed mail settings, UI-managed Web Push, and email logs
 - Versioned Sanctum API tokens with abilities, expiration, revocation, and rate limits
 - Product configuration, module flags, custom domain verification, and optional integration skeletons
 
@@ -188,6 +189,7 @@ The public name remains **Team**. Internally, each team is a tenant.
 - Grant platform access with `php artisan platform-admin:grant {email}`.
 - Platform administrators can enable modules, set tenant identification, and configure Socialite, support, SMS, Stripe, Reverb, and demo flags from `/platform/product`.
 - Platform administrators can set the mail driver, Postmark, Mailgun, or SMTP credentials, queue or request delivery, and review email logs from `/platform/mail` and `/platform/email-logs`.
+- Platform administrators can enable Web Push, generate VAPID keys, and send a test notification from `/platform/web-push`. Authenticated users can opt in from the notifications page.
 - API clients authenticate with Sanctum bearer tokens against `/api/v1`. Tokens are created from account settings or `POST /api/v1/tokens`, carry explicit abilities, and expire after 30 days.
 
 The full tenancy model is documented in [docs/tenancy.md](docs/tenancy.md).

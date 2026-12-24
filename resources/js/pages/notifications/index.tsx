@@ -2,6 +2,7 @@ import { Head, router } from '@inertiajs/react';
 import Heading from '@/components/heading';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { WebPushOptIn } from '@/components/web-push-opt-in';
 import { index, read } from '@/routes/notifications';
 
 type AppNotification = {
@@ -25,6 +26,16 @@ export default function NotificationsIndex({ notifications }: Props) {
                     title="Notifications"
                     description="Review updates for your account"
                 />
+
+                <div className="rounded-lg border p-4">
+                    <Heading
+                        title="Browser notifications"
+                        description="Opt in to Web Push for this browser. Nothing is requested when Web Push is disabled."
+                    />
+                    <div className="mt-4">
+                        <WebPushOptIn />
+                    </div>
+                </div>
 
                 <div className="space-y-3">
                     {notifications.length === 0 ? (

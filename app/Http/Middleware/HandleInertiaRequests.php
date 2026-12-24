@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Support\Product;
+use App\WebPush\WebPushSettings;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -51,6 +52,7 @@ class HandleInertiaRequests extends Middleware
             'unreadNotifications' => fn () => $user?->unreadNotifications()->count() ?? 0,
             'isPlatformAdmin' => fn () => $user?->isPlatformAdmin() ?? false,
             'impersonating' => fn () => $request->session()->has('impersonator_id'),
+            'webPush' => fn () => app(WebPushSettings::class)->browserState(),
         ];
     }
 }

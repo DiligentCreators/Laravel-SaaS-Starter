@@ -12,6 +12,7 @@ Then open:
 
 - `/platform/mail` for the mail driver, Postmark, Mailgun, SMTP, from address, and queue or request delivery
 - `/platform/product` for product identity, tenant identification, modules, Stripe, Socialite, support, SMS, Reverb, and the demo flag
+- `/platform/web-push` for Web Push, VAPID keys, and a test notification
 
 Saved settings override `.env`. Blank secret fields keep the stored secret. Secrets are encrypted at rest and never returned to the browser. The application never writes `.env` from a web request.
 
@@ -199,7 +200,15 @@ Keep the demo catalog disabled on production unless a short, controlled test nee
 
 ## Web Push
 
-Web Push is not configurable yet. A later phase will add encrypted VAPID settings to Central `/platform`, with `.env` as fallback only.
+Primary path: `/platform/web-push`.
+
+Platform administrators can enable Web Push, save a VAPID subject, paste or generate VAPID keys, and send a test notification. The private key is encrypted, write-only, and never returned to the browser. Generating keys stores them in the database and does not rewrite `.env`.
+
+Authenticated users can opt in from `/notifications`. The frontend receives only the enabled flag and the public key. If Web Push is disabled or keys are missing, the opt-in stays hidden and send attempts no-op.
+
+Browsers expose service workers only on HTTPS or localhost. An HTTP Herd host such as `http://laravel-saas-starter.test` shows the unsupported-browser fallback. Use HTTPS, `http://localhost`, or `http://127.0.0.1` to subscribe.
+
+Fallback only: `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, and `VAPID_SUBJECT`. Do not run `php artisan webpush:vapid` from the UI, because that command writes `.env`.
 
 ## Related docs
 

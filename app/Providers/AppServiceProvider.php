@@ -12,20 +12,25 @@ use App\Product\ApplyProductSettings;
 use App\Sms\Contracts\SmsSender;
 use App\Sms\LogSmsSender;
 use App\Tenancy\TenantContext;
+use App\WebPush\ApplyWebPushSettings;
+use App\WebPush\WebPushSettings;
 use Carbon\CarbonImmutable;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Notifications\Events\NotificationSending;
 use Illuminate\Queue\Events\JobFailed;
 use Illuminate\Queue\Events\JobProcessed;
 use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 use Laravel\Cashier\Cashier;
+use NotificationChannels\WebPush\WebPushChannel;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -61,10 +66,20 @@ class AppServiceProvider extends ServiceProvider
     {
         app(ApplyProductSettings::class)->apply();
         app(ApplyMailSettings::class)->apply();
+        app(ApplyWebPushSettings::class)->apply();
 
         Queue::before(function (): void {
             app(ApplyProductSettings::class)->apply();
             app(ApplyMailSettings::class)->apply();
+            app(ApplyWebPushSettings::class)->apply();
+        });
+
+        Event::listen(function (NotificationSending $event): bool {
+            if ($event->channel !== WebPushChannel::class) {
+                return true;
+            }
+
+            return app(WebPushSettings::class)->isReady();
         });
     }
 
@@ -83,6 +98,18 @@ class AppServiceProvider extends ServiceProvider
 
         RateLimiter::for('mail-test', function (Request $request) {
             return Limit::perMinute(5)->by((string) $request->user()?->id);
+        });
+
+        RateLimiter::for('web-push-keys', function (Request $request) {
+            return Limit::perMinute(5)->by((string) $request->user()?->id);
+        });
+
+        RateLimiter::for('web-push-test', function (Request $request) {
+            return Limit::perMinute(5)->by((string) $request->user()?->id);
+        });
+
+        RateLimiter::for('push-subscriptions', function (Request $request) {
+            return Limit::perMinute(10)->by((string) $request->user()?->id);
         });
     }
 

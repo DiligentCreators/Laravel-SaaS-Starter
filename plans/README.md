@@ -52,13 +52,13 @@ Stop any Vite, Artisan, or Node servers started for that phase. Do not kill serv
 | ------------------------------------------------- | ---------------------------------------------------------------------- | ------------ | ---------- |
 | 0. Inspect repo and write plans                   | this file                                                              | **complete** | 2026-12-24 |
 | 1. Open-source readiness and UI-first docs        | [01-open-source-docs.md](01-open-source-docs.md)                       | **complete** | 2026-12-24 |
-| 2. UI-driven config: Web Push and settings polish | [02-ui-config-webpush.md](02-ui-config-webpush.md)                     | pending      | —          |
+| 2. UI-driven config: Web Push and settings polish | [02-ui-config-webpush.md](02-ui-config-webpush.md)                     | **complete** | 2026-12-24 |
 | 3. Central and tenant core gaps                   | [03-central-and-tenant-core.md](03-central-and-tenant-core.md)         | pending      | —          |
 | 4. Strict isolated email logging                  | [04-isolated-email-logging.md](04-isolated-email-logging.md)           | pending      | —          |
 | 5. Feature-based modular architecture             | [05-feature-based-modules.md](05-feature-based-modules.md)             | pending      | —          |
 | 6. Shared public layout and UI/UX polish          | [06-public-layout-and-ui-polish.md](06-public-layout-and-ui-polish.md) | pending      | —          |
 
-**Next action:** wait for confirmation, then start Phase 2.
+**Next action:** wait for confirmation, then start Phase 3.
 
 ## Phase 0 inspection snapshot
 
@@ -147,3 +147,15 @@ Confirmed on 2026-12-24 against the current repository. Later phases must re-che
 - Checks: `php artisan test` 277 passed / 1073 assertions; `npx tsc --noEmit` passed; `pint --test` passed; `phpstan analyse` passed; `npm run check` passed after markdown formatting.
 - Security self-review: docs keep platform admin grant as an Artisan command, state that platform access does not grant tenant membership, keep secrets write-only, and do not instruct committing `.env` or echoing decrypted secrets.
 - Waiting for approval before Phase 2.
+
+### 2026-12-24 — Phase 2
+
+- Added encrypted `web_push_settings`, VAPID key generation, `/platform/web-push`, browser subscriptions, `public/sw.js`, and a notifications opt-in.
+- Cached mail, product, and Web Push settings and invalidated the cache on save.
+- Applied platform settings before Cashier webhook signature checks. Stripe tests prove the encrypted database secret is used, with `.env` fallback.
+- Polished Central mail, product, and Web Push settings grouping. Secrets stay write-only.
+- Generate VAPID keys now passes an OpenSSL config path, so Herd `php-cgi` can create keys without writing `.env`.
+- Checks: `php artisan test` 308 passed / 1223 assertions; `npx tsc --noEmit` passed; `pint --test` passed; `phpstan analyse` passed; `npm run check` passed.
+- Browser: guest redirected from `/platform/web-push`; platform admin generated keys, saved settings, saw write-only private key state, and got validation errors; tenant owner received `403`. HTTP `laravel-saas-starter.test` cannot register a service worker. Localhost opt-in reached the permission prompt, which could not be completed automatically. `.env` was not modified.
+- Security self-review: private keys stay encrypted and hidden, generate/test routes are platform-admin only and throttled, subscriptions belong to the signed-in user, disabled Web Push fails closed, cache keys are not user-controlled.
+- Waiting for approval before Phase 3.

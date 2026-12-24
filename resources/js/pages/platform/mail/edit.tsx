@@ -56,85 +56,95 @@ export default function PlatformMailEdit({
 
                 <Form
                     {...update.form()}
-                    className="flex max-w-xl flex-col gap-4 rounded-lg border p-4"
+                    className="flex max-w-xl flex-col gap-6 rounded-lg border p-4"
                 >
                     {({ errors, processing }) => (
                         <>
-                            <div className="grid gap-2">
-                                <Label htmlFor="mailer">Mail driver</Label>
-                                <select
-                                    id="mailer"
-                                    name="mailer"
-                                    value={mailer}
-                                    onChange={(event) =>
-                                        setMailer(event.target.value)
-                                    }
-                                    className="h-9 rounded-md border border-input bg-transparent px-3 text-sm"
-                                >
-                                    {mailers.map((option) => (
-                                        <option
-                                            key={option.value}
-                                            value={option.value}
-                                        >
-                                            {option.label}
-                                        </option>
-                                    ))}
-                                </select>
-                                <InputError message={errors.mailer} />
-                            </div>
-
-                            <div className="grid gap-2">
-                                <Label htmlFor="delivery">Delivery</Label>
-                                <select
-                                    id="delivery"
-                                    name="delivery"
-                                    defaultValue={settings.delivery}
-                                    className="h-9 rounded-md border border-input bg-transparent px-3 text-sm"
-                                >
-                                    {deliveries.map((option) => (
-                                        <option
-                                            key={option.value}
-                                            value={option.value}
-                                        >
-                                            {option.label}
-                                        </option>
-                                    ))}
-                                </select>
-                                <p className="text-sm text-muted-foreground">
-                                    Queue sends mail in the background. On
-                                    request sends mail during the current
-                                    request.
-                                </p>
-                                <InputError message={errors.delivery} />
-                            </div>
-
-                            <div className="grid gap-2">
-                                <Label htmlFor="from_address">
-                                    From address
-                                </Label>
-                                <Input
-                                    id="from_address"
-                                    name="from_address"
-                                    type="email"
-                                    defaultValue={settings.from_address}
-                                    required
+                            <section className="flex flex-col gap-4">
+                                <Heading
+                                    title="Driver and delivery"
+                                    description="Choose log, SMTP, Postmark, or Mailgun, then queue or send on request"
                                 />
-                                <InputError message={errors.from_address} />
-                            </div>
+                                <div className="grid gap-2">
+                                    <Label htmlFor="mailer">Mail driver</Label>
+                                    <select
+                                        id="mailer"
+                                        name="mailer"
+                                        value={mailer}
+                                        onChange={(event) =>
+                                            setMailer(event.target.value)
+                                        }
+                                        className="h-9 rounded-md border border-input bg-transparent px-3 text-sm"
+                                    >
+                                        {mailers.map((option) => (
+                                            <option
+                                                key={option.value}
+                                                value={option.value}
+                                            >
+                                                {option.label}
+                                            </option>
+                                        ))}
+                                    </select>
+                                    <InputError message={errors.mailer} />
+                                </div>
 
-                            <div className="grid gap-2">
-                                <Label htmlFor="from_name">From name</Label>
-                                <Input
-                                    id="from_name"
-                                    name="from_name"
-                                    defaultValue={settings.from_name}
-                                    required
-                                />
-                                <InputError message={errors.from_name} />
-                            </div>
+                                <div className="grid gap-2">
+                                    <Label htmlFor="delivery">Delivery</Label>
+                                    <select
+                                        id="delivery"
+                                        name="delivery"
+                                        defaultValue={settings.delivery}
+                                        className="h-9 rounded-md border border-input bg-transparent px-3 text-sm"
+                                    >
+                                        {deliveries.map((option) => (
+                                            <option
+                                                key={option.value}
+                                                value={option.value}
+                                            >
+                                                {option.label}
+                                            </option>
+                                        ))}
+                                    </select>
+                                    <p className="text-sm text-muted-foreground">
+                                        Queue sends mail in the background. On
+                                        request sends mail during the current
+                                        request.
+                                    </p>
+                                    <InputError message={errors.delivery} />
+                                </div>
+
+                                <div className="grid gap-2">
+                                    <Label htmlFor="from_address">
+                                        From address
+                                    </Label>
+                                    <Input
+                                        id="from_address"
+                                        name="from_address"
+                                        type="email"
+                                        defaultValue={settings.from_address}
+                                        required
+                                    />
+                                    <InputError message={errors.from_address} />
+                                </div>
+
+                                <div className="grid gap-2">
+                                    <Label htmlFor="from_name">From name</Label>
+                                    <Input
+                                        id="from_name"
+                                        name="from_name"
+                                        defaultValue={settings.from_name}
+                                        required
+                                    />
+                                    <InputError message={errors.from_name} />
+                                </div>
+                            </section>
 
                             {mailer === 'smtp' && (
-                                <>
+                                <section className="flex flex-col gap-4">
+                                    <Heading
+                                        title="SMTP"
+                                        description="Host, port, and credentials for a custom SMTP server"
+                                    />
                                     <div className="grid gap-2">
                                         <Label htmlFor="smtp_host">
                                             SMTP host
@@ -218,11 +228,15 @@ export default function PlatformMailEdit({
                                             message={errors.smtp_scheme}
                                         />
                                     </div>
-                                </>
+                                </section>
                             )}
 
                             {mailer === 'postmark' && (
-                                <>
+                                <section className="flex flex-col gap-4">
+                                    <Heading
+                                        title="Postmark"
+                                        description="Server token and optional message stream"
+                                    />
                                     <div className="grid gap-2">
                                         <Label htmlFor="postmark_token">
                                             Postmark server token
@@ -260,11 +274,15 @@ export default function PlatformMailEdit({
                                             }
                                         />
                                     </div>
-                                </>
+                                </section>
                             )}
 
                             {mailer === 'mailgun' && (
-                                <>
+                                <section className="flex flex-col gap-4">
+                                    <Heading
+                                        title="Mailgun"
+                                        description="Domain, region, SMTP username, and password"
+                                    />
                                     <div className="grid gap-2">
                                         <Label htmlFor="mailgun_domain">
                                             Mailgun domain
@@ -334,7 +352,7 @@ export default function PlatformMailEdit({
                                             message={errors.mailgun_secret}
                                         />
                                     </div>
-                                </>
+                                </section>
                             )}
 
                             <div>

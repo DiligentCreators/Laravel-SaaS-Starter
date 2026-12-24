@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\TenantIdentification;
+use App\Settings\RuntimeSettingsCache;
 use Database\Factories\ProductSettingFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -106,5 +107,19 @@ class ProductSetting extends Model
             'reverb_port' => 'integer',
             'demo_enabled' => 'boolean',
         ];
+    }
+
+    /**
+     * Invalidate cached product settings after writes.
+     */
+    protected static function booted(): void
+    {
+        static::saved(function (): void {
+            app(RuntimeSettingsCache::class)->forget(RuntimeSettingsCache::PRODUCT);
+        });
+
+        static::deleted(function (): void {
+            app(RuntimeSettingsCache::class)->forget(RuntimeSettingsCache::PRODUCT);
+        });
     }
 }
