@@ -4,10 +4,14 @@ namespace App\Product;
 
 use App\Enums\TenantIdentification;
 use App\Models\ProductSetting;
+use App\Settings\RuntimeSettingsCache;
 use Illuminate\Support\Facades\Schema;
+use Throwable;
 
 class ProductSettings
 {
+    public function __construct(private RuntimeSettingsCache $cache) {}
+
     /**
      * Module keys managed by the platform product settings form.
      *
@@ -26,15 +30,27 @@ class ProductSettings
      */
     public function current(): ?ProductSetting
     {
-        try {
-            if (! Schema::hasTable('product_settings')) {
-                return null;
-            }
-        } catch (\Throwable) {
+        $attributes = $this->cache->remember(
+            RuntimeSettingsCache::PRODUCT,
+            'product_settings',
+            function (): ?array {
+                try {
+                    if (! Schema::hasTable('product_settings')) {
+                        return null;
+                    }
+                } catch (Throwable) {
+                    return null;
+                }
+
+                return ProductSetting::query()->first()?->getAttributes();
+            },
+        );
+
+        if (! is_array($attributes)) {
             return null;
         }
 
-        return ProductSetting::query()->first();
+        return (new ProductSetting)->newFromBuilder($attributes);
     }
 
     /**

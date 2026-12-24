@@ -14,6 +14,8 @@ use App\Http\Controllers\Platform\ImpersonationController;
 use App\Http\Controllers\Platform\MailSettingController;
 use App\Http\Controllers\Platform\ProductSettingController;
 use App\Http\Controllers\Platform\TenantController as PlatformTenantController;
+use App\Http\Controllers\Platform\WebPushSettingController;
+use App\Http\Controllers\PushSubscriptionController;
 use App\Http\Controllers\Settings\TeamSettingsController;
 use App\Http\Controllers\Support\SupportRequestController;
 use App\Http\Controllers\Teams\TeamInvitationController;
@@ -87,6 +89,12 @@ Route::prefix('{current_team}')
 Route::middleware(['auth', 'verified', 'module:notifications'])->group(function () {
     Route::get('notifications', [NotificationController::class, 'index'])->name('notifications.index');
     Route::post('notifications/{notification}/read', [NotificationController::class, 'markAsRead'])->name('notifications.read');
+    Route::post('push-subscriptions', [PushSubscriptionController::class, 'store'])
+        ->middleware('throttle:push-subscriptions')
+        ->name('push-subscriptions.store');
+    Route::delete('push-subscriptions', [PushSubscriptionController::class, 'destroy'])
+        ->middleware('throttle:push-subscriptions')
+        ->name('push-subscriptions.destroy');
 });
 
 Route::middleware(['auth'])->group(function () {
@@ -109,6 +117,14 @@ Route::middleware(['auth', 'verified', 'module:platform', EnsurePlatformAdmin::c
         Route::post('mail/test', [MailSettingController::class, 'test'])
             ->middleware('throttle:mail-test')
             ->name('mail.test');
+        Route::get('web-push', [WebPushSettingController::class, 'edit'])->name('web-push.edit');
+        Route::put('web-push', [WebPushSettingController::class, 'update'])->name('web-push.update');
+        Route::post('web-push/keys', [WebPushSettingController::class, 'generateKeys'])
+            ->middleware('throttle:web-push-keys')
+            ->name('web-push.keys');
+        Route::post('web-push/test', [WebPushSettingController::class, 'test'])
+            ->middleware('throttle:web-push-test')
+            ->name('web-push.test');
         Route::get('email-logs', [EmailLogController::class, 'index'])->name('email-logs.index');
         Route::get('email-logs/{emailLog}', [EmailLogController::class, 'show'])->name('email-logs.show');
     });

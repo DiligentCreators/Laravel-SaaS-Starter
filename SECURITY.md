@@ -38,6 +38,7 @@ Reports are especially useful for:
 - Secret handling, including encrypted settings, write-only UI fields, or leaked credentials
 - Mail delivery or email-log exposure
 - Stripe webhook signature verification
+- Web Push subscription ownership or VAPID private key exposure
 - Authentication, session, two-factor, or passkey issues
 - Mass assignment, CSRF, or XSS in application forms
 

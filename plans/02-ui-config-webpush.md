@@ -1,6 +1,6 @@
 # Phase 2 — UI-driven config: Web Push and settings polish
 
-**Status:** pending  
+**Status:** complete  
 **Depends on:** Phase 1 approved and complete  
 **Next phase after approval:** [03-central-and-tenant-core.md](03-central-and-tenant-core.md)
 
@@ -179,4 +179,12 @@ Headed browser, one login session where possible:
 
 ## Completion notes
 
-_Fill this in after the phase is finished._
+Completed on 2026-12-24.
+
+- Installed `laravel-notification-channels/webpush` and added encrypted Web Push settings, subscriptions, Central UI, generate-keys, and a throttled test push.
+- Cached runtime settings and added Stripe webhook secret tests.
+- Generate keys works on Herd web PHP by passing an OpenSSL config file into `openssl_pkey_new()`. Keys stay in the database. `.env` was not rewritten.
+- Browser verification used one platform-admin session on `http://laravel-saas-starter.test`. Guest access redirected to login. Invalid subjects and missing keys showed validation errors. Generated keys showed the public key and “A private key is configured.” Tenant users received `403`.
+- Service worker registration requires a secure context. HTTP Herd showed the unsupported-browser fallback. `http://127.0.0.1:8000/notifications` showed the opt-in buttons. The browser permission prompt could not be completed automatically, so a live push subscribe/send was not clicked through. Backend subscribe, unsubscribe, disabled, and test-push rejection paths are covered by Pest.
+- Required checks passed: 308 tests / 1223 assertions, TypeScript, Pint, PHPStan, and `npm run check`.
+- Waiting for approval before Phase 3.

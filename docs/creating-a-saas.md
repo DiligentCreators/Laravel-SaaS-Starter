@@ -53,12 +53,11 @@ Sign in as a platform administrator and use the Central UI:
 
 - `/platform/mail`: driver, Postmark, Mailgun, SMTP, from address, and queue or request delivery
 - `/platform/product`: Stripe keys, Socialite credentials, support address, SMS, Reverb, modules, and the demo flag
+- `/platform/web-push`: Web Push enablement, VAPID keys, and a test notification
 
 Keep SMS on the log driver until the product chooses a provider. Keep broadcasting on `log` until realtime is enabled.
 
-Saved settings override `.env`. Blank secret fields keep the stored secret. Secrets never come back to the browser.
-
-Web Push is not part of the current foundation. A later phase will add it to the same Central UI.
+Saved settings override `.env`. Blank secret fields keep the stored secret. Secrets never come back to the browser. Generate VAPID keys from `/platform/web-push`; do not write them to `.env` from the UI.
 
 ## 5. Add product-specific work
 

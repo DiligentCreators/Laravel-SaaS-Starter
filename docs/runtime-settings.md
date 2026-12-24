@@ -1,33 +1,47 @@
 # Runtime settings
 
-Mail and product integrations are configured from Central `/platform` after the first migrate. Saved values are stored in the database, encrypted when they are secrets, and loaded into Laravel `config()` at runtime.
+Mail, product, and Web Push integrations are configured from Central `/platform` after the first migrate. Saved values are stored in the database, encrypted when they are secrets, and loaded into Laravel `config()` at runtime.
 
 `.env` is a fallback for first boot, CI, and containers. The application never rewrites `.env` from a web request.
 
-Web Push is **not** implemented yet. A later phase will add encrypted Web Push settings with the same pattern.
-
 ## Tables and classes
 
-| Concern | Table              | Reader                        | Applier                            | Platform UI         |
-| ------- | ------------------ | ----------------------------- | ---------------------------------- | ------------------- |
-| Mail    | `mail_settings`    | `App\Mail\MailSettings`       | `App\Mail\ApplyMailSettings`       | `/platform/mail`    |
-| Product | `product_settings` | `App\Product\ProductSettings` | `App\Product\ApplyProductSettings` | `/platform/product` |
+| Concern  | Table               | Reader                        | Applier                            | Platform UI          |
+| -------- | ------------------- | ----------------------------- | ---------------------------------- | -------------------- |
+| Mail     | `mail_settings`     | `App\Mail\MailSettings`       | `App\Mail\ApplyMailSettings`       | `/platform/mail`     |
+| Product  | `product_settings`  | `App\Product\ProductSettings` | `App\Product\ApplyProductSettings` | `/platform/product`  |
+| Web Push | `web_push_settings` | `App\WebPush\WebPushSettings` | `App\WebPush\ApplyWebPushSettings` | `/platform/web-push` |
 
 Models:
 
 - `App\Models\MailSetting`
 - `App\Models\ProductSetting`
+- `App\Models\WebPushSetting`
 
 Each table stores a single current row. `current()` returns `null` when the table is missing or the database is unavailable, so Artisan can still boot before migrate.
 
 ## Apply timing
 
-`App\Providers\AppServiceProvider::configurePlatformSettings()` applies both settings:
+`App\Http\Middleware\ApplyPlatformSettings` applies cached settings on every HTTP request, including `POST /stripe/webhook`, before Cashier verifies the Stripe signature.
 
-1. During `boot()`, for HTTP requests and console commands.
-2. On `Queue::before`, so queued mail and jobs see the latest saved settings.
+`App\Providers\AppServiceProvider::configurePlatformSettings()` also applies settings:
+
+1. During `boot()`, for console commands.
+2. On `Queue::before`, so queued mail, jobs, and Web Push see the latest saved settings.
 
 After mail settings are applied, the active mailer is purged so the next send uses the new transport.
+
+## Cache
+
+`App\Settings\RuntimeSettingsCache` stores mail, product, and Web Push attribute arrays after the first successful read. Missing tables are not cached.
+
+The cache keys are:
+
+- `settings.mail`
+- `settings.product`
+- `settings.web_push`
+
+Saving or deleting a settings model forgets the matching key immediately. Cached payloads stay on the server and are never shared with Inertia.
 
 ## What product settings control
 
@@ -58,6 +72,19 @@ Saved mail settings override:
 
 Postmark and Mailgun send through each provider's SMTP endpoint.
 
+## What Web Push settings control
+
+Saved Web Push settings override:
+
+- Global enable flag, default off
+- VAPID public key
+- VAPID private key
+- VAPID subject
+
+`.env` `VAPID_*` values are fallback only when a saved field is blank. Web Push stays disabled until a platform administrator turns it on. Disabled or unconfigured Web Push fails closed: notifications that request the channel no-op, and the browser is not asked to subscribe.
+
+Users subscribe through `POST /push-subscriptions`. Subscriptions belong to the authenticated user. The service worker lives at `/sw.js`.
+
 ## Encrypted and hidden secrets
 
 These columns use Laravel's `encrypted` cast and are listed in the model's hidden attributes.
@@ -77,6 +104,10 @@ Product:
 - `stripe_webhook_secret`
 - `reverb_app_secret`
 
+Web Push:
+
+- `vapid_private_key`
+
 The platform forms never receive the raw secret. They receive flags such as:
 
 - `smtp_password_configured`
@@ -85,6 +116,7 @@ The platform forms never receive the raw secret. They receive flags such as:
 - `stripe_secret_configured`
 - `stripe_webhook_secret_configured`
 - `google_client_secret_configured`
+- `vapid_private_key_configured`
 
 A blank secret input means "leave the current value unchanged".
 
@@ -96,13 +128,7 @@ A blank secret input means "leave the current value unchanged".
 
 If no webhook secret is configured, the webhook controller rejects the request.
 
-A later phase will add explicit tests that a webhook signed with the encrypted database secret is accepted and that `.env` remains the fallback when no database secret is saved.
-
-## Current cache gap
-
-`MailSettings::current()` and `ProductSettings::current()` query the database on every apply. They also check whether the settings table exists.
-
-A later phase will add safe settings caching and automatic invalidation on save so runtime settings do not hit the database redundantly on every request.
+Pest tests cover a webhook signed with the encrypted database secret, rejection of the `.env` secret when a different database secret is saved, and `.env` fallback when no database secret is saved.
 
 ## Fallback environment variables
 
@@ -130,6 +156,12 @@ Product fallback:
 - `SMS_DRIVER`, `SMS_FROM`
 - `REVERB_*`
 - `DEMO_ENABLED`
+
+Web Push fallback:
+
+- `VAPID_PUBLIC_KEY`
+- `VAPID_PRIVATE_KEY`
+- `VAPID_SUBJECT`
 
 Required `.env` work for a new install is application identity, URL, database credentials, and `APP_KEY`.
 
