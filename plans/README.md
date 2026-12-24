@@ -56,9 +56,9 @@ Stop any Vite, Artisan, or Node servers started for that phase. Do not kill serv
 | 3. Central and tenant core gaps                   | [03-central-and-tenant-core.md](03-central-and-tenant-core.md)         | **complete** | 2026-12-24 |
 | 4. Strict isolated email logging                  | [04-isolated-email-logging.md](04-isolated-email-logging.md)           | **complete** | 2026-12-24 |
 | 5. Feature-based modular architecture             | [05-feature-based-modules.md](05-feature-based-modules.md)             | **complete** | 2026-12-24 |
-| 6. Shared public layout and UI/UX polish          | [06-public-layout-and-ui-polish.md](06-public-layout-and-ui-polish.md) | pending      | —          |
+| 6. Shared public layout and UI/UX polish          | [06-public-layout-and-ui-polish.md](06-public-layout-and-ui-polish.md) | **complete** | 2026-12-24 |
 
-**Next action:** wait for confirmation, then start Phase 6.
+**Next action:** roadmap complete. Wait for confirmation before any later work.
 
 ## Phase 0 inspection snapshot
 
@@ -191,3 +191,13 @@ Confirmed on 2026-12-24 against the current repository. Later phases must re-che
 - Browser: global billing disable hid the tenant nav item and returned `404`; a Northwind-only disable left Contoso billing available; locked states showed on the tenant detail form. Desktop and mobile passed.
 - Security self-review: server-side module checks, fail-closed unknown keys, platform-admin-only overrides, and Central screens that ignore tenant overrides.
 - Waiting for approval before Phase 6.
+
+### 2026-12-24 — Phase 6
+
+- Added a shared public layout for welcome, privacy, terms, and contact. Guests and signed-in users stay on that layout.
+- Added placeholder legal pages and a throttled public contact form that sends mail when a support address is configured, otherwise logs the message.
+- Public routes sit before the tenant slug prefix. Auth pages gained an appearance toggle.
+- Checks: `php artisan test` 388 passed / 1669 assertions; `npx tsc --noEmit` passed; `pint --test` passed; `phpstan analyse` passed; `npm run check` passed.
+- Browser: guests and signed-in users used the public pages on desktop and mobile; contact validation and success handling worked; tenant and platform CTAs matched the session; dark and light mode passed on public, auth, tenant, and Central pages.
+- Security self-review: public payloads stay free of secrets, contact input is validated and escaped, CSRF and throttling remain on, and tenant slugs cannot capture the public routes.
+- Roadmap complete.

@@ -1,6 +1,6 @@
 # Phase 6 — Shared public layout and UI/UX polish
 
-**Status:** pending  
+**Status:** complete  
 **Depends on:** Phase 5 approved and complete  
 **Next phase after approval:** roadmap complete
 
@@ -162,4 +162,14 @@ Headed browser, required:
 
 ## Completion notes
 
-_Fill this in after the phase is finished._
+Completed on 2026-12-24.
+
+- Added `PublicLayout` and mapped `welcome`, `privacy`, `terms`, and `contact` to it in `resources/js/app.tsx`. Public pages keep that layout for guests and signed-in users.
+- Replaced the starter welcome copy, added placeholder privacy and terms pages, and added a public contact form.
+- Contact submissions validate name, email, subject, and message, stay CSRF-protected, and are throttled to 5 per minute by IP. If a support address is configured, `MailDelivery` sends `ContactMessageMail`. Otherwise the message is logged. Mail HTML is escaped.
+- Public routes are registered before the `{current_team}` prefix, so tenant slugs cannot capture `/privacy`, `/terms`, or `/contact`.
+- Auth pages gained an appearance toggle. Dashboard overflow uses `overflow-x-clip`.
+- Checks: `php artisan test` 388 passed / 1669 assertions; `npx tsc --noEmit` passed; `pint --test` passed; `phpstan analyse` passed; `npm run check` passed.
+- Browser: guests opened all public pages on desktop and mobile with the public header and footer and without the dashboard sidebar. Empty contact fields showed native required errors. An invalid email stayed on the form. A valid guest message and a signed-in Northwind owner message both showed the success toast and were logged because no support address is configured. Tenant owners saw Dashboard. Platform admins saw Dashboard and Platform. Dark and light mode worked on public, auth, tenant, and Central pages. Representative dashboard, billing, appearance, overview, and tenants screens were checked. No console or hydration errors appeared.
+- Security self-review: public pages share only the existing product payload, contact input is validated and escaped, mail uses runtime mail settings, CSRF stays enabled, throttle is IP-based, and public routes stay outside the tenant slug prefix.
+- Roadmap complete after this phase.

@@ -19,6 +19,8 @@ use App\Http\Controllers\Platform\ProductSettingController;
 use App\Http\Controllers\Platform\TenantController as PlatformTenantController;
 use App\Http\Controllers\Platform\TenantModuleController;
 use App\Http\Controllers\Platform\WebPushSettingController;
+use App\Http\Controllers\Public\ContactController;
+use App\Http\Controllers\Public\PublicPageController;
 use App\Http\Controllers\PushSubscriptionController;
 use App\Http\Controllers\Settings\TeamSettingsController;
 use App\Http\Controllers\Support\SupportRequestController;
@@ -30,6 +32,12 @@ use Illuminate\Support\Facades\Route;
 use Laravel\Cashier\Http\Middleware\VerifyWebhookSignature;
 
 Route::inertia('/', 'welcome')->name('home');
+Route::get('privacy', [PublicPageController::class, 'privacy'])->name('privacy');
+Route::get('terms', [PublicPageController::class, 'terms'])->name('terms');
+Route::get('contact', [PublicPageController::class, 'contact'])->name('contact');
+Route::post('contact', [ContactController::class, 'store'])
+    ->middleware('throttle:contact')
+    ->name('contact.store');
 
 Route::post('stripe/webhook', StripeWebhookController::class)
     ->middleware(VerifyWebhookSignature::class)
