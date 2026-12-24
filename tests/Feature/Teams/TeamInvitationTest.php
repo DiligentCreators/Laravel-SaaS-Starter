@@ -334,3 +334,96 @@ test('expired invitations cannot be accepted', function () {
 
     expect($invitedUser->fresh()->belongsToTeam($team))->toBeFalse();
 });
+
+test('owners can resend a pending invitation', function () {
+    Notification::fake();
+
+    $owner = User::factory()->create();
+    $team = Team::factory()->create();
+    $team->members()->attach($owner, ['role' => TeamRole::Owner->value]);
+
+    $invitation = TeamInvitation::factory()->expired()->create([
+        'team_id' => $team->id,
+        'email' => 'invited@example.com',
+        'invited_by' => $owner->id,
+    ]);
+
+    $this
+        ->actingAs($owner)
+        ->post(route('teams.invitations.resend', [$team, $invitation]))
+        ->assertRedirect(route('teams.edit', $team));
+
+    expect($invitation->fresh()->expires_at?->isFuture())->toBeTrue();
+
+    Notification::assertSentOnDemand(TeamInvitationNotification::class);
+
+    $this->assertDatabaseHas('audit_logs', [
+        'team_id' => $team->id,
+        'user_id' => $owner->id,
+        'action' => 'invitation.resent',
+    ]);
+});
+
+test('members cannot resend invitations', function () {
+    $owner = User::factory()->create();
+    $member = User::factory()->create();
+    $team = Team::factory()->create();
+
+    $team->members()->attach($owner, ['role' => TeamRole::Owner->value]);
+    $team->members()->attach($member, ['role' => TeamRole::Member->value]);
+
+    $invitation = TeamInvitation::factory()->create([
+        'team_id' => $team->id,
+        'invited_by' => $owner->id,
+    ]);
+
+    $this
+        ->actingAs($member)
+        ->post(route('teams.invitations.resend', [$team, $invitation]))
+        ->assertForbidden();
+});
+
+test('invitations cannot be resent for another team', function () {
+    $owner = User::factory()->create();
+    $otherOwner = User::factory()->create();
+    $team = Team::factory()->create();
+    $otherTeam = Team::factory()->create();
+
+    $team->members()->attach($owner, ['role' => TeamRole::Owner->value]);
+    $otherTeam->members()->attach($otherOwner, ['role' => TeamRole::Owner->value]);
+
+    $invitation = TeamInvitation::factory()->create([
+        'team_id' => $otherTeam->id,
+        'invited_by' => $otherOwner->id,
+    ]);
+
+    $this
+        ->actingAs($owner)
+        ->post(route('teams.invitations.resend', [$team, $invitation]))
+        ->assertNotFound();
+});
+
+test('invitation resend is throttled', function () {
+    Notification::fake();
+
+    $owner = User::factory()->create();
+    $team = Team::factory()->create();
+    $team->members()->attach($owner, ['role' => TeamRole::Owner->value]);
+
+    $invitation = TeamInvitation::factory()->create([
+        'team_id' => $team->id,
+        'invited_by' => $owner->id,
+    ]);
+
+    foreach (range(1, 5) as $attempt) {
+        $this
+            ->actingAs($owner)
+            ->post(route('teams.invitations.resend', [$team, $invitation]))
+            ->assertRedirect(route('teams.edit', $team));
+    }
+
+    $this
+        ->actingAs($owner)
+        ->post(route('teams.invitations.resend', [$team, $invitation]))
+        ->assertStatus(429);
+});

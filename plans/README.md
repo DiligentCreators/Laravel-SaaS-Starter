@@ -53,12 +53,12 @@ Stop any Vite, Artisan, or Node servers started for that phase. Do not kill serv
 | 0. Inspect repo and write plans                   | this file                                                              | **complete** | 2026-12-24 |
 | 1. Open-source readiness and UI-first docs        | [01-open-source-docs.md](01-open-source-docs.md)                       | **complete** | 2026-12-24 |
 | 2. UI-driven config: Web Push and settings polish | [02-ui-config-webpush.md](02-ui-config-webpush.md)                     | **complete** | 2026-12-24 |
-| 3. Central and tenant core gaps                   | [03-central-and-tenant-core.md](03-central-and-tenant-core.md)         | pending      | —          |
+| 3. Central and tenant core gaps                   | [03-central-and-tenant-core.md](03-central-and-tenant-core.md)         | **complete** | 2026-12-24 |
 | 4. Strict isolated email logging                  | [04-isolated-email-logging.md](04-isolated-email-logging.md)           | pending      | —          |
 | 5. Feature-based modular architecture             | [05-feature-based-modules.md](05-feature-based-modules.md)             | pending      | —          |
 | 6. Shared public layout and UI/UX polish          | [06-public-layout-and-ui-polish.md](06-public-layout-and-ui-polish.md) | pending      | —          |
 
-**Next action:** wait for confirmation, then start Phase 3.
+**Next action:** wait for confirmation, then start Phase 4.
 
 ## Phase 0 inspection snapshot
 
@@ -159,3 +159,15 @@ Confirmed on 2026-12-24 against the current repository. Later phases must re-che
 - Browser: guest redirected from `/platform/web-push`; platform admin generated keys, saved settings, saw write-only private key state, and got validation errors; tenant owner received `403`. HTTP `laravel-saas-starter.test` cannot register a service worker. Localhost opt-in reached the permission prompt, which could not be completed automatically. `.env` was not modified.
 - Security self-review: private keys stay encrypted and hidden, generate/test routes are platform-admin only and throttled, subscriptions belong to the signed-in user, disabled Web Push fails closed, cache keys are not user-controlled.
 - Waiting for approval before Phase 3.
+
+### 2026-12-24 — Phase 3
+
+- Added Central tenant creation with a new or existing owner, without switching the platform admin onto the new tenant.
+- Added `/platform` overview and a searchable Central audit-log viewer, including impersonation events.
+- Added throttled invitation resend and stacked member/invitation rows on the team edit page.
+- Impersonation exit now returns to the Central overview.
+- New platform-created owners receive an email verification message. Welcome mail never includes a password.
+- Checks: `php artisan test` 333 passed / 1357 assertions; `npx tsc --noEmit` passed; `pint --test` passed; `phpstan analyse` passed; `npm run check` passed.
+- Browser: guest redirected from `/platform`; platform admin opened overview, created a tenant, and filtered impersonation audit events; tenant owner resent and revoked an invitation; tenant owner `/platform` returned `403`. Desktop and mobile layouts passed. `.env` was not modified.
+- Security self-review: platform routes fail closed, new users cannot mass-assign admin flags, existing owners are linked by exact email, invitation resend is team-scoped, and the central audit viewer strips secret-looking properties.
+- Waiting for approval before Phase 4.

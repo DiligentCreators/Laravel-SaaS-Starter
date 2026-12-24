@@ -1,6 +1,6 @@
 # Phase 3 — Central and tenant core gaps
 
-**Status:** pending  
+**Status:** complete  
 **Depends on:** Phase 2 approved and complete  
 **Next phase after approval:** [04-isolated-email-logging.md](04-isolated-email-logging.md)
 
@@ -210,4 +210,14 @@ Headed browser:
 
 ## Completion notes
 
-_Fill this in after the phase is finished._
+Completed on 2026-12-24.
+
+- Platform admins can create a tenant and owner from `/platform/tenants/create`. The actor is not switched onto the new tenant. New owners are created without platform-admin flags, receive a verification email, and can optionally get a welcome email that never includes a password.
+- `/platform` is the Central overview with tenant, user, and module counts plus recent audit activity. The sidebar lists Overview first and Audit logs last.
+- `/platform/audit-logs` searches Central and tenant events, labels impersonation, paginates, and strips secret-looking properties. Tenant users receive `403`.
+- Tenant owners and admins can resend a pending invitation. The route is scoped to the team, throttled, audited as `invitation.resent`, and revoke still works.
+- Impersonation exit returns to the Central overview. Nested impersonation and platform-admin targets stay forbidden.
+- Browser verification used BrowserOS neo on `http://laravel-saas-starter.test`. Guest `/platform` redirected to login. Platform admin opened overview, created a tenant, and filtered impersonation events. Tenant owner invited, resent, and cancelled an invitation. Tenant owner `/platform` returned `403`. Desktop and mobile layouts were checked for the new Central pages and the team edit page. No console or hydration errors were recorded.
+- Required checks passed: 333 tests / 1357 assertions, TypeScript, Pint, PHPStan, and `npm run check`.
+- Security self-review: create, overview, and audit routes fail closed for non-admins; new users cannot mass-assign admin flags; existing owners are linked by exact email; invitation resend cannot target another team; impersonation still regenerates the session.
+- Waiting for approval before Phase 4.

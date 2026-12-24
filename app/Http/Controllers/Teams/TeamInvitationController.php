@@ -12,6 +12,7 @@ use App\Models\Team;
 use App\Models\TeamInvitation;
 use App\Notifications\Teams\TeamInvitation as TeamInvitationNotification;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Notification;
@@ -61,6 +62,31 @@ class TeamInvitationController extends Controller
         $invitation->delete();
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Invitation cancelled.')]);
+
+        return to_route('teams.edit', ['team' => $team->slug]);
+    }
+
+    /**
+     * Resend the specified invitation and refresh its expiry.
+     */
+    public function resend(Request $request, Team $team, TeamInvitation $invitation, AuditLogger $auditLogger): RedirectResponse
+    {
+        abort_unless($invitation->team_id === $team->id, 404);
+
+        Gate::authorize('inviteMember', $team);
+
+        abort_if($invitation->isAccepted(), 422, __('This invitation has already been accepted.'));
+
+        $invitation->forceFill([
+            'expires_at' => now()->addDays(3),
+        ])->save();
+
+        Notification::route('mail', $invitation->email)
+            ->notify(new TeamInvitationNotification($invitation));
+
+        $auditLogger->record($request->user(), $team, 'invitation.resent', $invitation);
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Invitation resent.')]);
 
         return to_route('teams.edit', ['team' => $team->slug]);
     }

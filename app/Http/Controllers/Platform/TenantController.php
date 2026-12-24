@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers\Platform;
 
+use App\Actions\Platform\CreateTenant;
 use App\Audit\AuditLogger;
 use App\Entitlements\EntitlementManager;
 use App\Enums\TenantStatus;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Platform\StoreTenantRequest;
 use App\Http\Requests\Platform\UpdateTenantStatusRequest;
 use App\Models\Membership;
 use App\Models\Team;
@@ -45,6 +47,39 @@ class TenantController extends Controller
         return Inertia::render('platform/tenants/index', [
             'tenants' => $tenants,
         ]);
+    }
+
+    /**
+     * Show the form for creating a tenant and owner.
+     */
+    public function create(): Response
+    {
+        return Inertia::render('platform/tenants/create');
+    }
+
+    /**
+     * Store a newly created tenant and owner.
+     */
+    public function store(StoreTenantRequest $request, CreateTenant $createTenant): RedirectResponse
+    {
+        $validated = $request->validated();
+        $actor = $request->user();
+
+        abort_unless($actor instanceof User, 403);
+
+        $team = $createTenant->handle($actor, [
+            'name' => $validated['name'],
+            'slug' => $validated['slug'] ?? null,
+            'owner_mode' => $validated['owner_mode'],
+            'owner_name' => $validated['owner_name'] ?? null,
+            'owner_email' => $validated['owner_email'],
+            'owner_password' => $validated['owner_password'] ?? null,
+            'send_welcome' => $request->boolean('send_welcome'),
+        ]);
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Tenant created.')]);
+
+        return to_route('platform.tenants.show', $team);
     }
 
     /**

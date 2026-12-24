@@ -26,6 +26,7 @@ import {
 } from '@/components/ui/tooltip';
 import { useInitials } from '@/hooks/use-initials';
 import { edit, index, update } from '@/routes/teams';
+import { resend as resendInvitation } from '@/routes/teams/invitations';
 import {
     reactivate as reactivateMember,
     suspend as suspendMember,
@@ -101,6 +102,14 @@ export default function TeamEdit({
     const confirmCancelInvitation = (invitation: TeamInvitation) => {
         setInvitationToCancel(invitation);
         setCancelInvitationDialogOpen(true);
+    };
+
+    const resendPendingInvitation = (invitation: TeamInvitation) => {
+        router.post(
+            resendInvitation.url([team.slug, invitation.code]),
+            {},
+            { preserveScroll: true },
+        );
     };
 
     return (
@@ -186,7 +195,7 @@ export default function TeamEdit({
                             <div
                                 key={member.id}
                                 data-test="member-row"
-                                className="flex items-center justify-between rounded-lg border p-4"
+                                className="flex flex-col gap-3 rounded-lg border p-4 sm:flex-row sm:items-center sm:justify-between"
                             >
                                 <div className="flex items-center gap-4">
                                     <Avatar className="h-10 w-10">
@@ -311,7 +320,7 @@ export default function TeamEdit({
                                 <div
                                     key={invitation.code}
                                     data-test="invitation-row"
-                                    className="flex items-center justify-between rounded-lg border p-4"
+                                    className="flex flex-col gap-3 rounded-lg border p-4 sm:flex-row sm:items-center sm:justify-between"
                                 >
                                     <div className="flex items-center gap-4">
                                         <div className="flex h-10 w-10 items-center justify-center rounded-full bg-muted">
@@ -327,29 +336,46 @@ export default function TeamEdit({
                                         </div>
                                     </div>
 
-                                    {permissions.canCancelInvitation ? (
-                                        <TooltipProvider>
-                                            <Tooltip>
-                                                <TooltipTrigger asChild>
-                                                    <Button
-                                                        variant="ghost"
-                                                        size="sm"
-                                                        data-test="invitation-cancel-button"
-                                                        onClick={() =>
-                                                            confirmCancelInvitation(
-                                                                invitation,
-                                                            )
-                                                        }
-                                                    >
-                                                        <X className="h-4 w-4" />
-                                                    </Button>
-                                                </TooltipTrigger>
-                                                <TooltipContent>
-                                                    <p>Cancel invitation</p>
-                                                </TooltipContent>
-                                            </Tooltip>
-                                        </TooltipProvider>
-                                    ) : null}
+                                    <div className="flex items-center gap-2">
+                                        {permissions.canCreateInvitation ? (
+                                            <Button
+                                                variant="outline"
+                                                size="sm"
+                                                data-test="invitation-resend-button"
+                                                onClick={() =>
+                                                    resendPendingInvitation(
+                                                        invitation,
+                                                    )
+                                                }
+                                            >
+                                                Resend
+                                            </Button>
+                                        ) : null}
+
+                                        {permissions.canCancelInvitation ? (
+                                            <TooltipProvider>
+                                                <Tooltip>
+                                                    <TooltipTrigger asChild>
+                                                        <Button
+                                                            variant="ghost"
+                                                            size="sm"
+                                                            data-test="invitation-cancel-button"
+                                                            onClick={() =>
+                                                                confirmCancelInvitation(
+                                                                    invitation,
+                                                                )
+                                                            }
+                                                        >
+                                                            <X className="h-4 w-4" />
+                                                        </Button>
+                                                    </TooltipTrigger>
+                                                    <TooltipContent>
+                                                        <p>Cancel invitation</p>
+                                                    </TooltipContent>
+                                                </Tooltip>
+                                            </TooltipProvider>
+                                        ) : null}
+                                    </div>
                                 </div>
                             ))}
                         </div>

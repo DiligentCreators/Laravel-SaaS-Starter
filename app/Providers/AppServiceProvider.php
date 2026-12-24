@@ -111,6 +111,10 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('push-subscriptions', function (Request $request) {
             return Limit::perMinute(10)->by((string) $request->user()?->id);
         });
+
+        RateLimiter::for('invitation-resend', function (Request $request) {
+            return Limit::perMinute(5)->by((string) $request->user()?->id.'|'.$request->route('invitation'));
+        });
     }
 
     /**

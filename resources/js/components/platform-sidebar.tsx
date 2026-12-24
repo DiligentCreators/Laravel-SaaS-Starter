@@ -2,6 +2,7 @@ import { Link } from '@inertiajs/react';
 import {
     Bell,
     Building2,
+    LayoutDashboard,
     Mail,
     ScrollText,
     SlidersHorizontal,
@@ -18,6 +19,8 @@ import {
     SidebarMenuButton,
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
+import { overview } from '@/routes/platform';
+import { index as auditLogsIndex } from '@/routes/platform/audit-logs';
 import { index as emailLogsIndex } from '@/routes/platform/email-logs';
 import { edit as mailEdit } from '@/routes/platform/mail';
 import { edit as productEdit } from '@/routes/platform/product';
@@ -27,6 +30,11 @@ import type { NavItem } from '@/types';
 
 export function PlatformSidebar() {
     const mainNavItems: NavItem[] = [
+        {
+            title: 'Overview',
+            href: overview(),
+            icon: LayoutDashboard,
+        },
         {
             title: 'Tenants',
             href: tenantsIndex(),
@@ -52,6 +60,11 @@ export function PlatformSidebar() {
             href: emailLogsIndex(),
             icon: ScrollText,
         },
+        {
+            title: 'Audit logs',
+            href: auditLogsIndex(),
+            icon: ScrollText,
+        },
     ];
 
     return (
@@ -60,7 +73,7 @@ export function PlatformSidebar() {
                 <SidebarMenu>
                     <SidebarMenuItem>
                         <SidebarMenuButton size="lg" asChild>
-                            <Link href={tenantsIndex()} prefetch>
+                            <Link href={overview()} prefetch>
                                 <AppLogo />
                             </Link>
                         </SidebarMenuButton>
