@@ -24,6 +24,8 @@ Each new SaaS can keep the shared foundation and enable only the modules it need
 
 ## Setup
 
+Required `.env` work is limited to application identity, URL, and database credentials.
+
 ```bash
 composer install
 copy .env.example .env
@@ -35,7 +37,24 @@ npm run build
 
 On macOS or Linux, use `cp .env.example .env` instead of `copy`.
 
-Configure `.env` before migrating. The example file defaults to MySQL and lists every foundation option, including module flags, domain settings, Socialite credentials, support mail, SMS, Stripe, Reverb, and demo data.
+Set `APP_NAME`, `APP_URL`, and the database credentials, then migrate. Do not configure Stripe, mail, modules, Socialite, SMS, or Reverb in `.env` as the normal setup path. Those values are fallback only.
+
+After migrate:
+
+1. Register the first user.
+2. Grant platform access:
+
+```bash
+php artisan platform-admin:grant {email}
+```
+
+3. Sign in and open `/platform/tenants`.
+4. Configure mail at `/platform/mail`.
+5. Configure product identity, modules, Stripe, and optional integrations at `/platform/product`.
+
+Saved platform settings override `.env`. Secrets are encrypted at rest, stay write-only in the UI, and are never returned to the browser. The application never writes `.env` from a web request.
+
+See [docs/configuration.md](docs/configuration.md) and [docs/runtime-settings.md](docs/runtime-settings.md).
 
 ## Local development
 
@@ -47,7 +66,7 @@ The application is served by Laravel Herd at the project URL. Queue workers are 
 
 ## Demo data
 
-`DEMO_ENABLED` controls a known testing catalog. The default is `false`.
+The demo catalog is controlled from `/platform/product`. `DEMO_ENABLED` in `.env` is the fallback before product settings are saved. The default is `false`.
 
 ```bash
 php artisan demo:sync
@@ -55,7 +74,7 @@ php artisan demo:sync
 
 `php artisan db:seed` uses the same flag. When the flag is `true`, the command creates four central users with different roles, one central organization, and five tenants of different types, each with its own owner, admin, and member. When the flag is `false`, the command removes only records marked as demo data.
 
-All demo accounts share `DEMO_PASSWORD`. The default password is `password`. Keep `DEMO_ENABLED=false` on production after testing.
+All demo accounts share `DEMO_PASSWORD`. The default password is `password`. Keep the demo catalog disabled on production after testing.
 
 ### Login screens
 
@@ -103,12 +122,12 @@ The other tenant owners, admins, and members use that same `/login` screen. Repl
 
 Use these accounts to test the central application and platform administration.
 
-| Name                | Email                       | Role                     | Access                    |                |                                                                                          |
-| ------------------- | --------------------------- | ------------------------ | ------------------------- | -------------- | ---------------------------------------------------------------------------------------- |
-| Demo Platform Admin | `demo.platform@example.com` |                          |                           | Platform admin | After login, open `/platform/tenants`. Platform access does not grant tenant membership. |
-| Demo Owner          | `demo.owner@example.com`    | Owner of `demo-central`  | `/demo-central/dashboard` |                |                                                                                          |
-| Demo Admin          | `demo.admin@example.com`    | Admin of `demo-central`  | `/demo-central/dashboard` |                |                                                                                          |
-| Demo Member         | `demo.member@example.com`   | Member of `demo-central` | `/demo-central/dashboard` |                |                                                                                          |
+| Name                | Email                       | Role                     | Access                                                                                   |
+| ------------------- | --------------------------- | ------------------------ | ---------------------------------------------------------------------------------------- |
+| Demo Platform Admin | `demo.platform@example.com` | Platform admin           | After login, open `/platform/tenants`. Platform access does not grant tenant membership. |
+| Demo Owner          | `demo.owner@example.com`    | Owner of `demo-central`  | `/demo-central/dashboard`                                                                |
+| Demo Admin          | `demo.admin@example.com`    | Admin of `demo-central`  | `/demo-central/dashboard`                                                                |
+| Demo Member         | `demo.member@example.com`   | Member of `demo-central` | `/demo-central/dashboard`                                                                |
 
 The central organization is **Central Demo**, slug `demo-central`, status active, plan Free.
 
@@ -150,7 +169,7 @@ composer test
 - Membership suspension and team branches with server-side access checks
 - Local plans, seat and branch entitlements, and Stripe checkout through Cashier
 - In-app notifications, append-only team audit logs, team timezone and language settings, and private tenant file storage
-- Platform administration with a tenant directory, lifecycle status changes, audited impersonation, product settings, mail settings, and email logs
+- Platform administration with a tenant directory, lifecycle status changes, audited impersonation, UI-managed product settings, UI-managed mail settings, and email logs
 - Versioned Sanctum API tokens with abilities, expiration, revocation, and rate limits
 - Product configuration, module flags, custom domain verification, and optional integration skeletons
 
@@ -168,50 +187,67 @@ The public name remains **Team**. Internally, each team is a tenant.
 - Platform administrators use `/platform` routes. Platform access does not grant tenant membership. Support access requires explicit impersonation, which is written to the audit log.
 - Grant platform access with `php artisan platform-admin:grant {email}`.
 - Platform administrators can enable modules, set tenant identification, and configure Socialite, support, SMS, Stripe, Reverb, and demo flags from `/platform/product`.
-- Platform administrators can set the mail driver, Postmark or Mailgun credentials, queue or on-request delivery, and review email logs from `/platform/mail` and `/platform/email-logs`.
+- Platform administrators can set the mail driver, Postmark, Mailgun, or SMTP credentials, queue or request delivery, and review email logs from `/platform/mail` and `/platform/email-logs`.
 - API clients authenticate with Sanctum bearer tokens against `/api/v1`. Tokens are created from account settings or `POST /api/v1/tokens`, carry explicit abilities, and expire after 30 days.
+
+The full tenancy model is documented in [docs/tenancy.md](docs/tenancy.md).
 
 ## Product configuration
 
-`config/product.php` is the source of truth for product identity, tenant identification, and module flags.
+After migrate, Central `/platform/product` is the source of truth for product identity, tenant identification, and module flags.
 
-- `PRODUCT_TENANT_IDENTIFICATION` can be `path`, `subdomain`, or `custom`. The default is `path`.
+- Identification can be `path`, `subdomain`, or `custom`. The default is `path`.
 - Existing modules such as billing, branches, files, notifications, audit, API, and platform stay enabled unless a product turns them off.
 - Optional modules for domains, Socialite, SMS, support, and realtime stay disabled until a product enables them.
 - Disabled modules return `404` and are hidden from navigation.
 
-See [docs/configuration.md](docs/configuration.md) and [docs/creating-a-saas.md](docs/creating-a-saas.md).
+`.env` values such as `PRODUCT_TENANT_IDENTIFICATION` and `PRODUCT_MODULE_*` remain fallback only.
+
+See [docs/configuration.md](docs/configuration.md), [docs/runtime-settings.md](docs/runtime-settings.md), and [docs/creating-a-saas.md](docs/creating-a-saas.md).
 
 ## Optional modules
 
+Enable optional modules from `/platform/product`.
+
 ### Domains
 
-Enable `PRODUCT_MODULE_DOMAINS=true` and set `PRODUCT_TENANT_IDENTIFICATION` to `subdomain` or `custom`.
+Turn the domains module on and set identification to `subdomain` or `custom`.
 
-- Subdomain mode resolves `{team-slug}.{PRODUCT_CENTRAL_DOMAIN}`.
+- Subdomain mode resolves `{team-slug}.{central-domain}`.
 - Custom mode also resolves verified hostnames stored in `tenant_domains`.
 - Owners add a custom domain from team settings, publish the DNS TXT record, and verify it before the host can resolve.
 - Path URLs continue to work, so a product can decide later how domains and subdomains should be displayed.
 
 ### Social identity
 
-Enable `PRODUCT_MODULE_SOCIALITE=true` and add Google or GitHub credentials. Login and registration show a provider button only when that provider is configured. Existing accounts are linked by email. New accounts are created only when registration is open. Two-factor authentication still applies.
+Turn Socialite on and save Google or GitHub credentials in product settings. Login and registration show a provider button only when that provider is configured. Existing accounts are linked by email. New accounts are created only when registration is open. Two-factor authentication still applies.
 
 ### Support, SMS, and realtime
 
-- Support stores authenticated team requests and can email `SUPPORT_MAIL_ADDRESS`.
+- Support stores authenticated team requests and can email the support address saved in product settings.
 - SMS uses a log driver skeleton. A product can add a provider later without changing call sites.
-- Realtime is gated by `PRODUCT_MODULE_REALTIME`. Reverb keys live in `.env` and stay unused until a product turns broadcasting on.
+- Realtime broadcasting uses the Reverb credentials saved in product settings and stays unused until a product turns the module on.
 
 ## Creating a new SaaS
 
 1. Copy this repository.
-2. Set the product name, URL, database, and mail settings in `.env`.
-3. Keep path tenancy unless the product needs subdomains or custom domains.
-4. Turn optional modules on only when that SaaS needs them.
-5. Add product-specific features on top of the shared foundation.
+2. Set the application name, URL, and database credentials in `.env`.
+3. Migrate, create the first user, and grant platform access.
+4. Configure mail, modules, Stripe, and optional integrations from Central `/platform`.
+5. Keep path tenancy unless the product needs subdomains or custom domains.
+6. Add product-specific features on top of the shared foundation.
 
 The full checklist is in [docs/creating-a-saas.md](docs/creating-a-saas.md).
+
+## Documentation
+
+- [docs/configuration.md](docs/configuration.md)
+- [docs/creating-a-saas.md](docs/creating-a-saas.md)
+- [docs/tenancy.md](docs/tenancy.md)
+- [docs/runtime-settings.md](docs/runtime-settings.md)
+- [CONTRIBUTING.md](CONTRIBUTING.md)
+- [SECURITY.md](SECURITY.md)
+- [CHANGELOG.md](CHANGELOG.md)
 
 ## License
 

@@ -1,0 +1,149 @@
+# SaaS Starter Kit roadmap
+
+This folder is the phase tracker for turning `Laravel-SaaS-Starter` into a reusable, developer-friendly, open-source SaaS foundation.
+
+Work is strictly **one phase at a time**. Do not start the next phase until the previous phase is complete, checked, reported, and explicitly approved.
+
+## How to use this tracker
+
+1. Read this file first.
+2. Pick the first phase whose status is `pending` or `in_progress`.
+3. Follow that phase file only.
+4. After the phase:
+    - Run the required checks.
+    - Run the security self-review.
+    - Update this file with what was completed, test counts, and remaining notes.
+    - Stop and wait for go-ahead.
+5. When asked “next kya karna hai?” or “next phase”, read this file and open the next unfinished phase.
+
+## Global architecture and security rules
+
+These rules apply to every phase:
+
+- Keep the official Laravel React Starter Kit with Teams intact: Fortify 2FA/passkeys, Wayfinder, Inertia, Tailwind 4, and shadcn/Radix.
+- Runtime integrations use encrypted, database-backed settings loaded into Laravel `config()` at boot and before queued jobs. `.env` is fallback only.
+- Never rewrite `.env` from a web request. Never modify or commit `.env`.
+- Secrets stay write-only in the UI. The frontend receives only configured/not-configured flags.
+- Keep single-database custom tenancy rock-solid: `Team` is the tenant, `BelongsToTenant`, fail-closed `TenantScope`, and `TenantContext` propagation into queued jobs.
+- Public pages always use the shared public website layout for guests and logged-in users. They must never render inside the dashboard sidebar shell.
+- Code, comments, migrations, tests, and docs stay in English.
+
+## Required checks before finishing a phase
+
+```bash
+php artisan test
+npx tsc --noEmit
+./vendor/bin/pint --test
+./vendor/bin/phpstan analyse
+npm run check
+```
+
+Do not run `npm run build` unless explicitly requested.
+
+For UI changes, verify in a real headed browser as a real user: logged out and logged in, desktop and mobile, validation errors, form submit, and console/hydration errors.
+
+Then run a security self-check covering tenant isolation, authorization policies, fail-closed scopes, write-only encrypted secrets, CSRF/XSS/mass-assignment, and leaked secrets.
+
+Stop any Vite, Artisan, or Node servers started for that phase. Do not kill servers that were already running.
+
+## Current status
+
+| Phase                                             | File                                                                   | Status       | Completed  |
+| ------------------------------------------------- | ---------------------------------------------------------------------- | ------------ | ---------- |
+| 0. Inspect repo and write plans                   | this file                                                              | **complete** | 2026-12-24 |
+| 1. Open-source readiness and UI-first docs        | [01-open-source-docs.md](01-open-source-docs.md)                       | **complete** | 2026-12-24 |
+| 2. UI-driven config: Web Push and settings polish | [02-ui-config-webpush.md](02-ui-config-webpush.md)                     | pending      | —          |
+| 3. Central and tenant core gaps                   | [03-central-and-tenant-core.md](03-central-and-tenant-core.md)         | pending      | —          |
+| 4. Strict isolated email logging                  | [04-isolated-email-logging.md](04-isolated-email-logging.md)           | pending      | —          |
+| 5. Feature-based modular architecture             | [05-feature-based-modules.md](05-feature-based-modules.md)             | pending      | —          |
+| 6. Shared public layout and UI/UX polish          | [06-public-layout-and-ui-polish.md](06-public-layout-and-ui-polish.md) | pending      | —          |
+
+**Next action:** wait for confirmation, then start Phase 2.
+
+## Phase 0 inspection snapshot
+
+Confirmed on 2026-12-24 against the current repository. Later phases must re-check files if the code has moved.
+
+### Stack and quality tooling
+
+- Laravel 13 (`laravel/framework` `^13.17`), Inertia Laravel `^3.0`, React 19, Fortify, Wayfinder, Tailwind 4, shadcn/Radix.
+- Cashier, Sanctum, Socialite, Reverb, Pulse, Telescope, Pennant, MCP, and AI SDK are installed.
+- `laravel-notification-channels/webpush` is **not** installed. No VAPID or push subscription code exists.
+- Quality scripts: `php artisan test`, `npx tsc --noEmit`, `./vendor/bin/pint --test`, `./vendor/bin/phpstan analyse`, `npm run check`.
+- CI (`.github/workflows/tests.yml`) uses PHP 8.5, Node 22, and `composer setup`.
+
+### Tenancy
+
+- `Team` is the tenant. Path URLs use `{current_team}` slugs.
+- Core classes:
+    - `app/Tenancy/TenantContext.php`
+    - `app/Tenancy/TenantCache.php`
+    - `app/Tenancy/TenantStorage.php`
+    - `app/Concerns/BelongsToTenant.php`
+    - `app/Models/Scopes/TenantScope.php`
+    - `app/Http/Middleware/InitializeTenantContext.php`
+- Queued jobs persist and restore `tenant_id` in `app/Providers/AppServiceProvider.php`.
+- Tenant-owned tables currently include `team_members`, `team_invitations`, `branches`, `branch_members`, `audit_logs`, `stored_files`, `tenant_domains`, and `support_requests`.
+
+### Runtime settings already in place
+
+- `mail_settings` via `App\Mail\MailSettings` and `App\Mail\ApplyMailSettings`.
+- `product_settings` via `App\Product\ProductSettings` and `App\Product\ApplyProductSettings`.
+- Both are applied at boot and on `Queue::before`.
+- Secrets are encrypted and hidden on `MailSetting` and `ProductSetting`.
+- Blank secret fields do not overwrite stored secrets.
+- Platform UI already exists at `/platform/mail` and `/platform/product`.
+- `ProductSettings::current()` and `MailSettings::current()` query the database on every apply. There is **no** settings cache yet.
+
+### Central platform today
+
+- Routes live in `routes/web.php` under `platform.`.
+- `/platform` and `/platform/tenant` return `404`. The directory is `/platform/tenants`.
+- Existing screens: tenant list/detail, status changes, impersonation, product settings, mail settings, email logs.
+- No create-tenant form, no overview dashboard, and no central audit-log viewer.
+- Impersonation start/stop and audit events already exist in `ImpersonationController`.
+
+### Email logging today
+
+- `email_logs` has **no** `team_id` or `origin`.
+- `LogOutgoingMail` and `EmailLogger` record every outgoing message globally.
+- Central `/platform/email-logs` currently shows **all** emails, including tenant mail.
+
+### Modules today
+
+- Flags live in `config/product.php` and can be overridden from `/platform/product`.
+- Middleware alias `module:` maps to `EnsureProductModule` and returns `404` when disabled.
+- Sidebar navigation in `resources/js/components/app-sidebar.tsx` hides some disabled modules.
+- There is no `ModuleRegistry`, no per-tenant module overrides, and no `docs/modules.md`.
+- Pennant is installed (`features` table exists) but application code does not use `Feature::`.
+
+### Public pages today
+
+- `/` renders `resources/js/pages/welcome.tsx` with **no** layout (`resources/js/app.tsx` returns `null` for `welcome`).
+- No `/privacy`, `/terms`, or `/contact` routes or pages exist.
+- No shared `PublicLayout`.
+
+### Docs and community files today
+
+- Present: `README.md`, `docs/configuration.md`, `docs/creating-a-saas.md`, `LICENSE`.
+- Missing: `CONTRIBUTING.md`, `SECURITY.md`, `CHANGELOG.md`, `plans/` (this folder is the new tracker).
+- Current docs still tell developers to configure Stripe, modules, and other integrations in `.env` before the UI.
+
+## Completion log
+
+### 2026-12-24 — Phase 0
+
+- Inspected the repository, routes, tenancy classes, settings classes, platform UI, email logs, modules, public pages, and existing docs.
+- Created this tracker and the six phase plans.
+- No application code was changed. Phase 1 has not started.
+
+### 2026-12-24 — Phase 1
+
+- Rewrote `README.md`, `docs/configuration.md`, and `docs/creating-a-saas.md` so setup is UI-first. `.env` is documented as fallback only.
+- Added `docs/tenancy.md` and `docs/runtime-settings.md` with the real class and table names.
+- Added `CONTRIBUTING.md`, `SECURITY.md`, and `CHANGELOG.md`.
+- Documented Web Push as a later phase, not a current feature.
+- Application code, migrations, frontend pages, `.env`, and `.env.example` were not changed.
+- Checks: `php artisan test` 277 passed / 1073 assertions; `npx tsc --noEmit` passed; `pint --test` passed; `phpstan analyse` passed; `npm run check` passed after markdown formatting.
+- Security self-review: docs keep platform admin grant as an Artisan command, state that platform access does not grant tenant membership, keep secrets write-only, and do not instruct committing `.env` or echoing decrypted secrets.
+- Waiting for approval before Phase 2.
