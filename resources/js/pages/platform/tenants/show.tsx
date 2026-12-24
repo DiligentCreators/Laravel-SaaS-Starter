@@ -5,7 +5,12 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { store as impersonate } from '@/routes/platform/impersonation';
-import { index, show, status } from '@/routes/platform/tenants';
+import {
+    index,
+    modules as tenantModules,
+    show,
+    status,
+} from '@/routes/platform/tenants';
 
 type Member = {
     id: number;
@@ -37,6 +42,15 @@ type Props = {
     } | null;
     members: Member[];
     availableStatuses: StatusOption[];
+    modules: {
+        key: string;
+        name: string;
+        description: string;
+        globallyEnabled: boolean;
+        enabled: boolean;
+        locked: boolean;
+        overridden: boolean;
+    }[];
 };
 
 export default function PlatformTenantShow({
@@ -44,6 +58,7 @@ export default function PlatformTenantShow({
     plan,
     members,
     availableStatuses,
+    modules,
 }: Props) {
     return (
         <>
@@ -93,6 +108,70 @@ export default function PlatformTenantShow({
                             <div>
                                 <Button disabled={processing}>
                                     Update status
+                                </Button>
+                            </div>
+                        </>
+                    )}
+                </Form>
+
+                <Form
+                    {...tenantModules.form(tenant.slug)}
+                    className="flex max-w-xl flex-col gap-4 rounded-lg border p-4"
+                >
+                    {({ errors, processing }) => (
+                        <>
+                            <Heading
+                                title="Modules"
+                                description="Turn a globally enabled module off for this tenant. Globally disabled modules stay locked off."
+                            />
+                            <div className="space-y-3">
+                                {modules.map((module) => (
+                                    <label
+                                        key={module.key}
+                                        className="flex items-start gap-3 rounded-md border p-3"
+                                    >
+                                        <input
+                                            type="hidden"
+                                            name={`modules[${module.key}]`}
+                                            value="0"
+                                            disabled={module.locked}
+                                        />
+                                        <input
+                                            type="checkbox"
+                                            name={`modules[${module.key}]`}
+                                            value="1"
+                                            defaultChecked={module.enabled}
+                                            disabled={module.locked}
+                                            className="mt-1"
+                                        />
+                                        <span>
+                                            <span className="font-medium">
+                                                {module.name}
+                                            </span>
+                                            <span className="block text-sm text-muted-foreground">
+                                                {module.description}
+                                                {module.locked
+                                                    ? module.globallyEnabled
+                                                        ? ' Locked on.'
+                                                        : ' Globally disabled.'
+                                                    : module.overridden
+                                                      ? ' Disabled for this tenant.'
+                                                      : ''}
+                                            </span>
+                                        </span>
+                                    </label>
+                                ))}
+                            </div>
+                            <InputError message={errors.modules} />
+                            {modules.map((module) => (
+                                <InputError
+                                    key={module.key}
+                                    message={errors[`modules.${module.key}`]}
+                                />
+                            ))}
+                            <div>
+                                <Button disabled={processing}>
+                                    Save module overrides
                                 </Button>
                             </div>
                         </>

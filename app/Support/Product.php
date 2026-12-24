@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Enums\TenantIdentification;
+use App\Modules\ModuleManager;
 
 class Product
 {
@@ -11,7 +12,7 @@ class Product
      */
     public static function moduleEnabled(string $module): bool
     {
-        return (bool) config('product.modules.'.$module, false);
+        return app(ModuleManager::class)->enabled($module);
     }
 
     /**
@@ -21,12 +22,7 @@ class Product
      */
     public static function modules(): array
     {
-        /** @var array<string, mixed> $modules */
-        $modules = config('product.modules', []);
-
-        return collect($modules)
-            ->map(fn (mixed $enabled): bool => (bool) $enabled)
-            ->all();
+        return app(ModuleManager::class)->effectiveModules();
     }
 
     /**
@@ -51,7 +47,7 @@ class Product
      */
     public static function resolvesTenantsFromHost(): bool
     {
-        return self::moduleEnabled('domains')
+        return app(ModuleManager::class)->globallyEnabled('domains')
             && self::identification() !== TenantIdentification::Path;
     }
 
@@ -62,7 +58,7 @@ class Product
      */
     public static function socialProviders(): array
     {
-        if (! self::moduleEnabled('socialite')) {
+        if (! app(ModuleManager::class)->globallyEnabled('socialite')) {
             return [];
         }
 

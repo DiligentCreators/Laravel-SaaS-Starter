@@ -17,6 +17,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Central tenant creation, overview dashboard, and searchable audit-log viewer.
 - Tenant invitation resend with expiry refresh, throttling, and audit events.
 - Isolated email logs: Central `/platform/email-logs` shows only central mail, and tenant owners/admins can review that team's mail at `/{team}/email-logs`.
+- Feature-module registry, `make:saas-module`, and per-tenant module overrides on the Central tenant detail page.
 
 ### Fixed
 
