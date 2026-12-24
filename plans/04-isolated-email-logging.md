@@ -1,6 +1,6 @@
 # Phase 4 — Strict isolated email logging
 
-**Status:** pending  
+**Status:** complete  
 **Depends on:** Phase 3 approved and complete  
 **Next phase after approval:** [05-feature-based-modules.md](05-feature-based-modules.md)
 
@@ -179,4 +179,13 @@ Headed browser:
 
 ## Completion notes
 
-_Fill this in after the phase is finished._
+Completed on 2026-12-24.
+
+- `email_logs` now stores `origin` (`central` or `tenant`) and nullable `team_id`. Existing rows were backfilled as central because historical tenant vs central mail cannot be distinguished.
+- `EmailLogger` stamps origin from `TenantContext` at write time. Recipient addresses are never used. Unresolved tenant requests skip logging instead of guessing.
+- Central `/platform/email-logs` queries `origin = central` and `team_id` null. Tenant `/{team}/email-logs` is owner/admin only and queries that team's tenant mail. Cross-tenant and cross-origin ids return `404`.
+- Platform routes stay registered before the `{current_team}` prefix so `/platform/email-logs` cannot collide with a tenant slug.
+- Checks: `php artisan test` 353 passed / 1463 assertions; `npx tsc --noEmit` passed; `pint --test` passed; `phpstan analyse` passed; `npm run check` passed.
+- Browser: platform admin sent a test mail and saw it in Central logs. A queued tenant invitation was stamped tenant and appeared only on that tenant's email-log page. A second tenant owner could not see it. Guessing another log id returned `404`. Members received `403`. Guests were redirected to login. Desktop and mobile layouts passed for Central and tenant log UIs. Historical invitation rows remain in Central logs because of the conservative backfill.
+- Security self-review: isolation is enforced in named query scopes and policy, encrypted bodies stay on authorized show pages, search cannot escape origin/team constraints, requests cannot set `origin` or `team_id`, and queued mail restored `tenant_id` before stamping.
+- Waiting for approval before Phase 5.

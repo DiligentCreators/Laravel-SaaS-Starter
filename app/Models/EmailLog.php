@@ -2,15 +2,21 @@
 
 namespace App\Models;
 
+use App\Enums\EmailLogOrigin;
 use App\Enums\EmailLogStatus;
 use Database\Factories\EmailLogFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
 /**
  * @property int $id
+ * @property int|null $team_id
+ * @property EmailLogOrigin $origin
  * @property string $mailer
  * @property EmailLogStatus $status
  * @property string|null $from_address
@@ -28,8 +34,11 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $failed_at
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
+ * @property-read Team|null $team
  */
 #[Fillable([
+    'team_id',
+    'origin',
     'mailer',
     'status',
     'from_address',
@@ -59,6 +68,7 @@ class EmailLog extends Model
     protected function casts(): array
     {
         return [
+            'origin' => EmailLogOrigin::class,
             'status' => EmailLogStatus::class,
             'to' => 'array',
             'cc' => 'array',
@@ -69,5 +79,39 @@ class EmailLog extends Model
             'sent_at' => 'datetime',
             'failed_at' => 'datetime',
         ];
+    }
+
+    /**
+     * Get the tenant that owns this log, if any.
+     *
+     * @return BelongsTo<Team, $this>
+     */
+    public function team(): BelongsTo
+    {
+        return $this->belongsTo(Team::class);
+    }
+
+    /**
+     * Limit the query to Central mail.
+     *
+     * @param  Builder<static>  $query
+     */
+    #[Scope]
+    protected function central(Builder $query): void
+    {
+        $query->where('origin', EmailLogOrigin::Central)
+            ->whereNull('team_id');
+    }
+
+    /**
+     * Limit the query to one tenant's mail.
+     *
+     * @param  Builder<static>  $query
+     */
+    #[Scope]
+    protected function forTenant(Builder $query, Team $team): void
+    {
+        $query->where('origin', EmailLogOrigin::Tenant)
+            ->where('team_id', $team->id);
     }
 }
