@@ -15,6 +15,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Runtime settings cache for mail, product, and Web Push, invalidated on save.
 - Stripe webhook tests that prove the encrypted database secret is used, with `.env` fallback.
 
+### Fixed
+
+- Runtime settings cache no longer fails application boot when the database cache table is not migrated yet.
+
 ### Existing foundation
 
 This repository already includes:

@@ -10,6 +10,7 @@ use App\Settings\RuntimeSettingsCache;
 use App\WebPush\ApplyWebPushSettings;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 test('runtime settings are cached after the first successful read', function () {
     MailSetting::factory()->create();
@@ -78,4 +79,18 @@ test('factory created settings are visible after a cached miss', function () {
     expect(config('mail.from.address'))->toBe('cached@example.com')
         ->and(config('product.name'))->toBe('Cached Product')
         ->and(config('webpush.enabled'))->toBeTrue();
+});
+
+test('runtime settings boot when the database cache table is missing', function () {
+    ProductSetting::factory()->create([
+        'product_name' => 'Install Product',
+    ]);
+
+    config(['cache.default' => 'database']);
+    Schema::drop('cache');
+    Schema::dropIfExists('cache_locks');
+
+    app(ApplyProductSettings::class)->apply();
+
+    expect(config('product.name'))->toBe('Install Product');
 });

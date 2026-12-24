@@ -26,7 +26,7 @@ class RuntimeSettingsCache
      */
     public function remember(string $key, string $table, callable $loader): ?array
     {
-        $cached = Cache::get($key);
+        $cached = $this->getCached($key);
 
         if (is_array($cached) && array_key_exists('value', $cached)) {
             $value = $cached['value'];
@@ -51,7 +51,7 @@ class RuntimeSettingsCache
         $value = $loader();
         $payload = is_array($value) ? $value : null;
 
-        Cache::forever($key, ['value' => $payload]);
+        $this->putCached($key, $payload);
 
         return $payload;
     }
@@ -61,6 +61,40 @@ class RuntimeSettingsCache
      */
     public function forget(string $key): void
     {
-        Cache::forget($key);
+        try {
+            Cache::forget($key);
+        } catch (Throwable) {
+            // The cache store may be unavailable during first install or migrate.
+        }
+    }
+
+    /**
+     * Read a cached settings payload when the cache store is ready.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function getCached(string $key): ?array
+    {
+        try {
+            $cached = Cache::get($key);
+        } catch (Throwable) {
+            return null;
+        }
+
+        return is_array($cached) ? $cached : null;
+    }
+
+    /**
+     * Persist a settings payload when the cache store is ready.
+     *
+     * @param  array<string, mixed>|null  $payload
+     */
+    private function putCached(string $key, ?array $payload): void
+    {
+        try {
+            Cache::forever($key, ['value' => $payload]);
+        } catch (Throwable) {
+            // The cache store may be unavailable during first install or migrate.
+        }
     }
 }
