@@ -54,11 +54,11 @@ Stop any Vite, Artisan, or Node servers started for that phase. Do not kill serv
 | 1. Open-source readiness and UI-first docs        | [01-open-source-docs.md](01-open-source-docs.md)                       | **complete** | 2026-12-24 |
 | 2. UI-driven config: Web Push and settings polish | [02-ui-config-webpush.md](02-ui-config-webpush.md)                     | **complete** | 2026-12-24 |
 | 3. Central and tenant core gaps                   | [03-central-and-tenant-core.md](03-central-and-tenant-core.md)         | **complete** | 2026-12-24 |
-| 4. Strict isolated email logging                  | [04-isolated-email-logging.md](04-isolated-email-logging.md)           | pending      | —          |
+| 4. Strict isolated email logging                  | [04-isolated-email-logging.md](04-isolated-email-logging.md)           | **complete** | 2026-12-24 |
 | 5. Feature-based modular architecture             | [05-feature-based-modules.md](05-feature-based-modules.md)             | pending      | —          |
 | 6. Shared public layout and UI/UX polish          | [06-public-layout-and-ui-polish.md](06-public-layout-and-ui-polish.md) | pending      | —          |
 
-**Next action:** wait for confirmation, then start Phase 4.
+**Next action:** wait for confirmation, then start Phase 5.
 
 ## Phase 0 inspection snapshot
 
@@ -171,3 +171,12 @@ Confirmed on 2026-12-24 against the current repository. Later phases must re-che
 - Browser: guest redirected from `/platform`; platform admin opened overview, created a tenant, and filtered impersonation audit events; tenant owner resent and revoked an invitation; tenant owner `/platform` returned `403`. Desktop and mobile layouts passed. `.env` was not modified.
 - Security self-review: platform routes fail closed, new users cannot mass-assign admin flags, existing owners are linked by exact email, invitation resend is team-scoped, and the central audit viewer strips secret-looking properties.
 - Waiting for approval before Phase 4.
+
+### 2026-12-24 — Phase 4
+
+- Stamped every new email log with `origin` and nullable `team_id` from `TenantContext`. Historical rows were backfilled as central.
+- Restricted Central `/platform/email-logs` to central mail and added owner/admin tenant pages at `/{team}/email-logs`.
+- Checks: `php artisan test` 353 passed / 1463 assertions; `npx tsc --noEmit` passed; `pint --test` passed; `phpstan analyse` passed; `npm run check` passed.
+- Browser: Central test mail stayed in Central logs; a queued tenant invitation appeared only on that tenant's page; a second tenant, members, and guessed ids were refused. Desktop and mobile layouts passed.
+- Security self-review: named scopes, owner/admin policy, fail-closed unresolved tenant skips, encrypted bodies on show pages only, and queue `tenant_id` restoration before stamping.
+- Waiting for approval before Phase 5.

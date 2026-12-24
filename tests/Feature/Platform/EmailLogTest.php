@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\EmailLogOrigin;
 use App\Enums\EmailLogStatus;
 use App\Mail\TestMail;
 use App\Models\EmailLog;
@@ -14,6 +15,8 @@ test('sending mail writes an email log', function () {
 
     expect($log)->not->toBeNull()
         ->and($log->status)->toBe(EmailLogStatus::Sent)
+        ->and($log->origin)->toBe(EmailLogOrigin::Central)
+        ->and($log->team_id)->toBeNull()
         ->and($log->subject)->toBe('Mail settings test')
         ->and($log->to[0]['address'])->toBe('ops@example.com')
         ->and($log->html_body)->toContain('test email');

@@ -7,6 +7,7 @@ use App\Http\Controllers\Billing\StripeWebhookController;
 use App\Http\Controllers\Branches\BranchController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Domains\TenantDomainController;
+use App\Http\Controllers\EmailLogs\EmailLogController as TenantEmailLogController;
 use App\Http\Controllers\Files\StoredFileController;
 use App\Http\Controllers\Notifications\NotificationController;
 use App\Http\Controllers\Platform\AuditLogController as PlatformAuditLogController;
@@ -42,6 +43,39 @@ Route::middleware('guest')->group(function () {
         ->name('socialite.callback');
 });
 
+Route::middleware(['auth', 'verified', 'module:platform', EnsurePlatformAdmin::class])
+    ->prefix('platform')
+    ->name('platform.')
+    ->group(function () {
+        Route::get('/', OverviewController::class)->name('overview');
+        Route::get('tenants', [PlatformTenantController::class, 'index'])->name('tenants.index');
+        Route::get('tenants/create', [PlatformTenantController::class, 'create'])->name('tenants.create');
+        Route::post('tenants', [PlatformTenantController::class, 'store'])->name('tenants.store');
+        Route::get('tenants/{team}', [PlatformTenantController::class, 'show'])->name('tenants.show');
+        Route::patch('tenants/{team}/status', [PlatformTenantController::class, 'updateStatus'])->name('tenants.status');
+        Route::post('tenants/{team}/members/{user}/impersonate', [ImpersonationController::class, 'store'])->name('impersonation.store');
+        Route::get('product', [ProductSettingController::class, 'edit'])->name('product.edit');
+        Route::put('product', [ProductSettingController::class, 'update'])->name('product.update');
+        Route::get('mail', [MailSettingController::class, 'edit'])->name('mail.edit');
+        Route::put('mail', [MailSettingController::class, 'update'])->name('mail.update');
+        Route::post('mail/test', [MailSettingController::class, 'test'])
+            ->middleware('throttle:mail-test')
+            ->name('mail.test');
+        Route::get('web-push', [WebPushSettingController::class, 'edit'])->name('web-push.edit');
+        Route::put('web-push', [WebPushSettingController::class, 'update'])->name('web-push.update');
+        Route::post('web-push/keys', [WebPushSettingController::class, 'generateKeys'])
+            ->middleware('throttle:web-push-keys')
+            ->name('web-push.keys');
+        Route::post('web-push/test', [WebPushSettingController::class, 'test'])
+            ->middleware('throttle:web-push-test')
+            ->name('web-push.test');
+        Route::get('email-logs', [EmailLogController::class, 'index'])->name('email-logs.index');
+        Route::get('email-logs/{emailLog}', [EmailLogController::class, 'show'])
+            ->whereNumber('emailLog')
+            ->name('email-logs.show');
+        Route::get('audit-logs', [PlatformAuditLogController::class, 'index'])->name('audit-logs.index');
+    });
+
 Route::prefix('{current_team}')
     ->middleware(['auth', 'verified', EnsureTeamMembership::class, EnsureTenantIsActive::class])
     ->group(function () {
@@ -55,6 +89,11 @@ Route::prefix('{current_team}')
         Route::get('audit', [AuditLogController::class, 'index'])
             ->middleware('module:audit')
             ->name('audit.index');
+
+        Route::get('email-logs', [TenantEmailLogController::class, 'index'])->name('email-logs.index');
+        Route::get('email-logs/{emailLog}', [TenantEmailLogController::class, 'show'])
+            ->whereNumber('emailLog')
+            ->name('email-logs.show');
 
         Route::middleware('module:files')->group(function () {
             Route::get('files', [StoredFileController::class, 'index'])->name('files.index');
@@ -103,37 +142,6 @@ Route::middleware(['auth'])->group(function () {
     Route::post('invitations/{invitation}/accept', [TeamInvitationController::class, 'accept'])->name('invitations.accept');
     Route::delete('invitations/{invitation}', [TeamInvitationController::class, 'decline'])->name('invitations.decline');
 });
-
-Route::middleware(['auth', 'verified', 'module:platform', EnsurePlatformAdmin::class])
-    ->prefix('platform')
-    ->name('platform.')
-    ->group(function () {
-        Route::get('/', OverviewController::class)->name('overview');
-        Route::get('tenants', [PlatformTenantController::class, 'index'])->name('tenants.index');
-        Route::get('tenants/create', [PlatformTenantController::class, 'create'])->name('tenants.create');
-        Route::post('tenants', [PlatformTenantController::class, 'store'])->name('tenants.store');
-        Route::get('tenants/{team}', [PlatformTenantController::class, 'show'])->name('tenants.show');
-        Route::patch('tenants/{team}/status', [PlatformTenantController::class, 'updateStatus'])->name('tenants.status');
-        Route::post('tenants/{team}/members/{user}/impersonate', [ImpersonationController::class, 'store'])->name('impersonation.store');
-        Route::get('product', [ProductSettingController::class, 'edit'])->name('product.edit');
-        Route::put('product', [ProductSettingController::class, 'update'])->name('product.update');
-        Route::get('mail', [MailSettingController::class, 'edit'])->name('mail.edit');
-        Route::put('mail', [MailSettingController::class, 'update'])->name('mail.update');
-        Route::post('mail/test', [MailSettingController::class, 'test'])
-            ->middleware('throttle:mail-test')
-            ->name('mail.test');
-        Route::get('web-push', [WebPushSettingController::class, 'edit'])->name('web-push.edit');
-        Route::put('web-push', [WebPushSettingController::class, 'update'])->name('web-push.update');
-        Route::post('web-push/keys', [WebPushSettingController::class, 'generateKeys'])
-            ->middleware('throttle:web-push-keys')
-            ->name('web-push.keys');
-        Route::post('web-push/test', [WebPushSettingController::class, 'test'])
-            ->middleware('throttle:web-push-test')
-            ->name('web-push.test');
-        Route::get('email-logs', [EmailLogController::class, 'index'])->name('email-logs.index');
-        Route::get('email-logs/{emailLog}', [EmailLogController::class, 'show'])->name('email-logs.show');
-        Route::get('audit-logs', [PlatformAuditLogController::class, 'index'])->name('audit-logs.index');
-    });
 
 Route::middleware(['auth'])->group(function () {
     Route::delete('impersonation', [ImpersonationController::class, 'destroy'])->name('impersonation.destroy');

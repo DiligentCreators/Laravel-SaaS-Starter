@@ -2,8 +2,10 @@
 
 namespace Database\Factories;
 
+use App\Enums\EmailLogOrigin;
 use App\Enums\EmailLogStatus;
 use App\Models\EmailLog;
+use App\Models\Team;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -19,6 +21,8 @@ class EmailLogFactory extends Factory
     public function definition(): array
     {
         return [
+            'team_id' => null,
+            'origin' => EmailLogOrigin::Central,
             'mailer' => 'log',
             'status' => EmailLogStatus::Sent,
             'from_address' => 'hello@example.com',
@@ -37,5 +41,27 @@ class EmailLogFactory extends Factory
             'sent_at' => now(),
             'failed_at' => null,
         ];
+    }
+
+    /**
+     * Stamp the log as Central mail.
+     */
+    public function central(): static
+    {
+        return $this->state(fn (array $attributes): array => [
+            'origin' => EmailLogOrigin::Central,
+            'team_id' => null,
+        ]);
+    }
+
+    /**
+     * Stamp the log as mail belonging to the given tenant.
+     */
+    public function tenant(Team $team): static
+    {
+        return $this->state(fn (array $attributes): array => [
+            'origin' => EmailLogOrigin::Tenant,
+            'team_id' => $team->id,
+        ]);
     }
 }

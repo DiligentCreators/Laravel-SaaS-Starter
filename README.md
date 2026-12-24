@@ -188,7 +188,7 @@ The public name remains **Team**. Internally, each team is a tenant.
 - Platform administrators use `/platform` routes. Platform access does not grant tenant membership. Support access requires explicit impersonation, which is written to the audit log.
 - Grant platform access with `php artisan platform-admin:grant {email}`.
 - Platform administrators can enable modules, set tenant identification, and configure Socialite, support, SMS, Stripe, Reverb, and demo flags from `/platform/product`.
-- Platform administrators can set the mail driver, Postmark, Mailgun, or SMTP credentials, queue or request delivery, and review email logs from `/platform/mail` and `/platform/email-logs`.
+- Platform administrators can set the mail driver, Postmark, Mailgun, or SMTP credentials, queue or request delivery, and review Central email logs from `/platform/mail` and `/platform/email-logs`. Tenant owners and admins can review that team's isolated email logs.
 - Platform administrators can enable Web Push, generate VAPID keys, and send a test notification from `/platform/web-push`. Authenticated users can opt in from the notifications page.
 - API clients authenticate with Sanctum bearer tokens against `/api/v1`. Tokens are created from account settings or `POST /api/v1/tokens`, carry explicit abilities, and expire after 30 days.
 

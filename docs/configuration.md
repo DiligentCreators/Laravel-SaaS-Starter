@@ -98,7 +98,7 @@ The form supports `log`, `smtp`, `postmark`, and `mailgun`. Delivery can be `que
 | `POSTMARK_API_KEY`                                                            | Optional Postmark token fallback.                                   |
 | `MAILGUN_DOMAIN` / `MAILGUN_USERNAME` / `MAILGUN_SECRET` / `MAILGUN_REGION`   | Optional Mailgun fallback. Region is `us` or `eu`.                  |
 
-Review delivery history at `/platform/email-logs`. Central and tenant mail are not isolated yet.
+Review Central delivery history at `/platform/email-logs`. Tenant owners and admins review that team's mail at `/{team}/email-logs`. Central logs show only `origin = central` mail. Tenant logs show only that tenant's `origin = tenant` mail.
 
 ## Billing
 

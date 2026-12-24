@@ -9,6 +9,7 @@ import {
     GitBranch,
     LayoutGrid,
     LifeBuoy,
+    Mail,
     ScrollText,
     Settings,
 } from 'lucide-react';
@@ -29,6 +30,7 @@ import {
 import { dashboard } from '@/routes';
 import { index as auditIndex } from '@/routes/audit';
 import { show as billingShow } from '@/routes/billing';
+import { index as emailLogsIndex } from '@/routes/email-logs';
 import { index as branchesIndex } from '@/routes/branches';
 import { index as filesIndex } from '@/routes/files';
 import { index as notificationsIndex } from '@/routes/notifications';
@@ -42,6 +44,8 @@ export function AppSidebar() {
     const currentTeam = page.props.currentTeam;
     const dashboardUrl = currentTeam ? dashboard(currentTeam.slug) : '/';
     const isOwner = currentTeam?.role === 'owner';
+    const canViewEmailLogs =
+        currentTeam?.role === 'owner' || currentTeam?.role === 'admin';
     const unreadNotifications = page.props.unreadNotifications ?? 0;
     const isPlatformAdmin = page.props.isPlatformAdmin ?? false;
     const modules = page.props.product?.modules;
@@ -99,6 +103,15 @@ export function AppSidebar() {
                                 title: 'Support',
                                 href: supportIndex(currentTeam.slug),
                                 icon: LifeBuoy,
+                            },
+                        ]
+                      : []),
+                  ...(canViewEmailLogs
+                      ? [
+                            {
+                                title: 'Email logs',
+                                href: emailLogsIndex(currentTeam.slug),
+                                icon: Mail,
                             },
                         ]
                       : []),

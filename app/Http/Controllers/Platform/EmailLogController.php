@@ -7,6 +7,7 @@ use App\Enums\MailDriver;
 use App\Http\Controllers\Controller;
 use App\Models\EmailLog;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -18,6 +19,8 @@ class EmailLogController extends Controller
      */
     public function index(Request $request): Response
     {
+        Gate::authorize('viewCentral', EmailLog::class);
+
         $filters = $request->validate([
             'status' => ['nullable', 'string', Rule::enum(EmailLogStatus::class)],
             'mailer' => ['nullable', 'string', Rule::in([
@@ -29,6 +32,7 @@ class EmailLogController extends Controller
         ]);
 
         $logs = EmailLog::query()
+            ->central()
             ->select([
                 'id',
                 'mailer',
@@ -84,28 +88,34 @@ class EmailLogController extends Controller
     /**
      * Display a single outgoing email log.
      */
-    public function show(EmailLog $emailLog): Response
+    public function show(int $emailLog): Response
     {
+        $log = EmailLog::query()
+            ->central()
+            ->findOrFail($emailLog);
+
+        Gate::authorize('view', [$log]);
+
         return Inertia::render('platform/email-logs/show', [
             'log' => [
-                'id' => $emailLog->id,
-                'mailer' => $emailLog->mailer,
-                'status' => $emailLog->status->value,
-                'statusLabel' => $emailLog->status->label(),
-                'fromAddress' => $emailLog->from_address,
-                'fromName' => $emailLog->from_name,
-                'to' => $emailLog->to,
-                'cc' => $emailLog->cc ?? [],
-                'bcc' => $emailLog->bcc ?? [],
-                'replyTo' => $emailLog->reply_to ?? [],
-                'subject' => $emailLog->subject,
-                'htmlBody' => $emailLog->html_body,
-                'textBody' => $emailLog->text_body,
-                'messageId' => $emailLog->message_id,
-                'error' => $emailLog->error,
-                'createdAt' => $emailLog->created_at?->toIso8601String(),
-                'sentAt' => $emailLog->sent_at?->toIso8601String(),
-                'failedAt' => $emailLog->failed_at?->toIso8601String(),
+                'id' => $log->id,
+                'mailer' => $log->mailer,
+                'status' => $log->status->value,
+                'statusLabel' => $log->status->label(),
+                'fromAddress' => $log->from_address,
+                'fromName' => $log->from_name,
+                'to' => $log->to,
+                'cc' => $log->cc ?? [],
+                'bcc' => $log->bcc ?? [],
+                'replyTo' => $log->reply_to ?? [],
+                'subject' => $log->subject,
+                'htmlBody' => $log->html_body,
+                'textBody' => $log->text_body,
+                'messageId' => $log->message_id,
+                'error' => $log->error,
+                'createdAt' => $log->created_at?->toIso8601String(),
+                'sentAt' => $log->sent_at?->toIso8601String(),
+                'failedAt' => $log->failed_at?->toIso8601String(),
             ],
         ]);
     }

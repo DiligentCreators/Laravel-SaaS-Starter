@@ -15,18 +15,28 @@ class EmailLogger
 {
     public const CONTEXT_KEY = 'email_log_id';
 
+    public function __construct(private EmailLogOriginResolver $originResolver) {}
+
     /**
      * Record an email before the mailer attempts delivery.
      */
     public function recordSending(Email $message): void
     {
-        if (! Schema::hasTable('email_logs')) {
+        if (! Schema::hasTable('email_logs') || ! Schema::hasColumn('email_logs', 'origin')) {
+            return;
+        }
+
+        $stamp = $this->originResolver->resolve();
+
+        if ($stamp === null) {
             return;
         }
 
         $from = $message->getFrom()[0] ?? null;
 
         $log = EmailLog::query()->create([
+            'team_id' => $stamp['team_id'],
+            'origin' => $stamp['origin'],
             'mailer' => (string) config('mail.default'),
             'status' => EmailLogStatus::Sending,
             'from_address' => $from?->getAddress(),
