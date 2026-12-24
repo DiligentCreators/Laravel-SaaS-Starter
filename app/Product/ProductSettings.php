@@ -4,6 +4,7 @@ namespace App\Product;
 
 use App\Enums\TenantIdentification;
 use App\Models\ProductSetting;
+use App\Modules\ModuleRegistry;
 use App\Settings\RuntimeSettingsCache;
 use Illuminate\Support\Facades\Schema;
 use Throwable;
@@ -19,10 +20,7 @@ class ProductSettings
      */
     public function moduleKeys(): array
     {
-        /** @var array<string, mixed> $modules */
-        $modules = config('product.modules', []);
-
-        return array_keys($modules);
+        return app(ModuleRegistry::class)->keys();
     }
 
     /**
@@ -208,29 +206,20 @@ class ProductSettings
      */
     public function moduleOptions(): array
     {
-        $descriptions = [
-            'billing' => 'Team plans, seats, and Stripe checkout.',
-            'branches' => 'Team branches and branch membership.',
-            'files' => 'Private tenant file storage.',
-            'notifications' => 'In-app notification center.',
-            'audit' => 'Append-only team audit log.',
-            'api' => 'Versioned Sanctum API tokens.',
-            'platform' => 'Platform administration. Always enabled from this screen.',
-            'domains' => 'Subdomain and custom domain resolution.',
-            'socialite' => 'Google and GitHub sign-in.',
-            'sms' => 'SMS sender skeleton for product code.',
-            'support' => 'Authenticated team support requests.',
-            'realtime' => 'Realtime broadcasting through Reverb.',
-        ];
+        $registry = app(ModuleRegistry::class);
 
         return array_values(
             collect($this->moduleKeys())
-                ->map(fn (string $key) => [
-                    'key' => $key,
-                    'label' => ucfirst($key),
-                    'description' => $descriptions[$key] ?? 'Product module.',
-                    'locked' => $key === 'platform',
-                ])
+                ->map(function (string $key) use ($registry): array {
+                    $module = $registry->get($key);
+
+                    return [
+                        'key' => $key,
+                        'label' => $module?->name() ?? ucfirst($key),
+                        'description' => $module?->description() ?? 'Product module.',
+                        'locked' => $module?->locked() ?? false,
+                    ];
+                })
                 ->all(),
         );
     }

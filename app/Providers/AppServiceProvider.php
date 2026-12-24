@@ -8,6 +8,8 @@ use App\Domains\Contracts\DnsRecordLookup;
 use App\Domains\PhpDnsRecordLookup;
 use App\Mail\ApplyMailSettings;
 use App\Models\Team;
+use App\Modules\ModuleManager;
+use App\Modules\ModuleRegistry;
 use App\Product\ApplyProductSettings;
 use App\Sms\Contracts\SmsSender;
 use App\Sms\LogSmsSender;
@@ -30,6 +32,7 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 use Laravel\Cashier\Cashier;
+use Laravel\Pennant\Feature;
 use NotificationChannels\WebPush\WebPushChannel;
 
 class AppServiceProvider extends ServiceProvider
@@ -40,6 +43,8 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->scoped(TenantContext::class);
+        $this->app->singleton(ModuleRegistry::class);
+        $this->app->singleton(ModuleManager::class);
         $this->app->bind(PaymentProvider::class, StripePaymentProvider::class);
         $this->app->bind(DnsRecordLookup::class, PhpDnsRecordLookup::class);
         $this->app->bind(SmsSender::class, LogSmsSender::class);
@@ -57,6 +62,17 @@ class AppServiceProvider extends ServiceProvider
         $this->configureTenantQueueContext();
         $this->configureRateLimiting();
         $this->configurePlatformSettings();
+        $this->configureModuleFeatures();
+    }
+
+    /**
+     * Define Pennant features used for per-tenant module overrides.
+     */
+    protected function configureModuleFeatures(): void
+    {
+        foreach (app(ModuleRegistry::class)->keys() as $key) {
+            Feature::define('module:'.$key, fn (): bool => true);
+        }
     }
 
     /**

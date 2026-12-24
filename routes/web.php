@@ -17,6 +17,7 @@ use App\Http\Controllers\Platform\MailSettingController;
 use App\Http\Controllers\Platform\OverviewController;
 use App\Http\Controllers\Platform\ProductSettingController;
 use App\Http\Controllers\Platform\TenantController as PlatformTenantController;
+use App\Http\Controllers\Platform\TenantModuleController;
 use App\Http\Controllers\Platform\WebPushSettingController;
 use App\Http\Controllers\PushSubscriptionController;
 use App\Http\Controllers\Settings\TeamSettingsController;
@@ -53,6 +54,7 @@ Route::middleware(['auth', 'verified', 'module:platform', EnsurePlatformAdmin::c
         Route::post('tenants', [PlatformTenantController::class, 'store'])->name('tenants.store');
         Route::get('tenants/{team}', [PlatformTenantController::class, 'show'])->name('tenants.show');
         Route::patch('tenants/{team}/status', [PlatformTenantController::class, 'updateStatus'])->name('tenants.status');
+        Route::put('tenants/{team}/modules', [TenantModuleController::class, 'update'])->name('tenants.modules');
         Route::post('tenants/{team}/members/{user}/impersonate', [ImpersonationController::class, 'store'])->name('impersonation.store');
         Route::get('product', [ProductSettingController::class, 'edit'])->name('product.edit');
         Route::put('product', [ProductSettingController::class, 'update'])->name('product.update');

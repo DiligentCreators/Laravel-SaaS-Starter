@@ -55,10 +55,10 @@ Stop any Vite, Artisan, or Node servers started for that phase. Do not kill serv
 | 2. UI-driven config: Web Push and settings polish | [02-ui-config-webpush.md](02-ui-config-webpush.md)                     | **complete** | 2026-12-24 |
 | 3. Central and tenant core gaps                   | [03-central-and-tenant-core.md](03-central-and-tenant-core.md)         | **complete** | 2026-12-24 |
 | 4. Strict isolated email logging                  | [04-isolated-email-logging.md](04-isolated-email-logging.md)           | **complete** | 2026-12-24 |
-| 5. Feature-based modular architecture             | [05-feature-based-modules.md](05-feature-based-modules.md)             | pending      | —          |
+| 5. Feature-based modular architecture             | [05-feature-based-modules.md](05-feature-based-modules.md)             | **complete** | 2026-12-24 |
 | 6. Shared public layout and UI/UX polish          | [06-public-layout-and-ui-polish.md](06-public-layout-and-ui-polish.md) | pending      | —          |
 
-**Next action:** wait for confirmation, then start Phase 5.
+**Next action:** wait for confirmation, then start Phase 6.
 
 ## Phase 0 inspection snapshot
 
@@ -180,3 +180,14 @@ Confirmed on 2026-12-24 against the current repository. Later phases must re-che
 - Browser: Central test mail stayed in Central logs; a queued tenant invitation appeared only on that tenant's page; a second tenant, members, and guessed ids were refused. Desktop and mobile layouts passed.
 - Security self-review: named scopes, owner/admin policy, fail-closed unresolved tenant skips, encrypted bodies on show pages only, and queue `tenant_id` restoration before stamping.
 - Waiting for approval before Phase 5.
+
+### 2026-12-24 — Phase 5
+
+- Wrapped existing module flags in a registry and manager. Global product toggles still work, and Pennant stores per-tenant overrides.
+- Central tenant detail can turn a globally enabled module off for one tenant. Globally disabled modules stay locked off.
+- Middleware, shared props, and the sidebar follow the current tenant. Notifications and API routes recheck overrides after login.
+- Added `make:saas-module` and `docs/modules.md`.
+- Checks: `php artisan test` 370 passed / 1517 assertions; `npx tsc --noEmit` passed; `pint --test` passed; `phpstan analyse` passed; `npm run check` passed.
+- Browser: global billing disable hid the tenant nav item and returned `404`; a Northwind-only disable left Contoso billing available; locked states showed on the tenant detail form. Desktop and mobile passed.
+- Security self-review: server-side module checks, fail-closed unknown keys, platform-admin-only overrides, and Central screens that ignore tenant overrides.
+- Waiting for approval before Phase 6.

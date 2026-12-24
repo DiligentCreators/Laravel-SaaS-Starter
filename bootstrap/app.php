@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\ApplyPlatformSettings;
 use App\Http\Middleware\EnsureProductModule;
+use App\Http\Middleware\EnsureTenantProductModules;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\InitializeTenantContext;
@@ -46,6 +47,11 @@ return Application::configure(basePath: dirname(__DIR__))
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
             SetTeamUrlDefaults::class,
+            EnsureTenantProductModules::class,
+        ]);
+
+        $middleware->api(append: [
+            EnsureTenantProductModules::class,
         ]);
 
         $middleware->alias([
@@ -57,6 +63,11 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->prependToPriorityList(
             before: AuthenticatesRequests::class,
             prepend: EnsureProductModule::class,
+        );
+
+        $middleware->appendToPriorityList(
+            after: AuthenticatesRequests::class,
+            append: EnsureTenantProductModules::class,
         );
     })
     ->withExceptions(function (Exceptions $exceptions): void {

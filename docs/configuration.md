@@ -65,7 +65,7 @@ Optional modules default to disabled:
 - Support
 - Realtime
 
-A disabled module returns `404` and is hidden from navigation. The platform module cannot be turned off from the product form.
+A disabled module returns `404` and is hidden from navigation. The platform module cannot be turned off from the product form. Central can also turn a globally enabled module off for one tenant from that tenant's detail page. See [modules.md](modules.md).
 
 Fallback flags in `.env`:
 
@@ -82,7 +82,7 @@ Fallback flags in `.env`:
 - `PRODUCT_MODULE_SUPPORT`
 - `PRODUCT_MODULE_REALTIME`
 
-A later phase will add a module registry and a dedicated modules guide. The current flags above remain the source of truth until then.
+The module registry, generator, and tenant override rules are documented in [modules.md](modules.md).
 
 ## Mail
 

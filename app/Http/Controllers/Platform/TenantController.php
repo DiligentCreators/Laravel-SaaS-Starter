@@ -12,6 +12,7 @@ use App\Http\Requests\Platform\UpdateTenantStatusRequest;
 use App\Models\Membership;
 use App\Models\Team;
 use App\Models\User;
+use App\Modules\ModuleManager;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -21,6 +22,7 @@ class TenantController extends Controller
     public function __construct(
         private EntitlementManager $entitlements,
         private AuditLogger $auditLogger,
+        private ModuleManager $modules,
     ) {}
 
     /**
@@ -123,6 +125,7 @@ class TenantController extends Controller
                     'label' => $status->label(),
                 ])
                 ->values(),
+            'modules' => $this->modules->tenantOverrideState($team),
         ]);
     }
 

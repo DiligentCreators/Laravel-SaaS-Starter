@@ -187,7 +187,7 @@ The public name remains **Team**. Internally, each team is a tenant.
 - Identity operations such as listing a user's teams and pending invitations intentionally bypass the tenant scope.
 - Platform administrators use `/platform` routes. Platform access does not grant tenant membership. Support access requires explicit impersonation, which is written to the audit log.
 - Grant platform access with `php artisan platform-admin:grant {email}`.
-- Platform administrators can enable modules, set tenant identification, and configure Socialite, support, SMS, Stripe, Reverb, and demo flags from `/platform/product`.
+- Platform administrators can enable modules, set tenant identification, and configure Socialite, support, SMS, Stripe, Reverb, and demo flags from `/platform/product`. They can also turn a globally enabled module off for one tenant.
 - Platform administrators can set the mail driver, Postmark, Mailgun, or SMTP credentials, queue or request delivery, and review Central email logs from `/platform/mail` and `/platform/email-logs`. Tenant owners and admins can review that team's isolated email logs.
 - Platform administrators can enable Web Push, generate VAPID keys, and send a test notification from `/platform/web-push`. Authenticated users can opt in from the notifications page.
 - API clients authenticate with Sanctum bearer tokens against `/api/v1`. Tokens are created from account settings or `POST /api/v1/tokens`, carry explicit abilities, and expire after 30 days.
@@ -205,7 +205,7 @@ After migrate, Central `/platform/product` is the source of truth for product id
 
 `.env` values such as `PRODUCT_TENANT_IDENTIFICATION` and `PRODUCT_MODULE_*` remain fallback only.
 
-See [docs/configuration.md](docs/configuration.md), [docs/runtime-settings.md](docs/runtime-settings.md), and [docs/creating-a-saas.md](docs/creating-a-saas.md).
+See [docs/configuration.md](docs/configuration.md), [docs/runtime-settings.md](docs/runtime-settings.md), [docs/modules.md](docs/modules.md), and [docs/creating-a-saas.md](docs/creating-a-saas.md).
 
 ## Optional modules
 
@@ -247,6 +247,7 @@ The full checklist is in [docs/creating-a-saas.md](docs/creating-a-saas.md).
 - [docs/creating-a-saas.md](docs/creating-a-saas.md)
 - [docs/tenancy.md](docs/tenancy.md)
 - [docs/runtime-settings.md](docs/runtime-settings.md)
+- [docs/modules.md](docs/modules.md)
 - [CONTRIBUTING.md](CONTRIBUTING.md)
 - [SECURITY.md](SECURITY.md)
 - [CHANGELOG.md](CHANGELOG.md)

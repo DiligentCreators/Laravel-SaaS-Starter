@@ -1,6 +1,6 @@
 # Phase 5 — Feature-based modular architecture
 
-**Status:** pending  
+**Status:** complete  
 **Depends on:** Phase 4 approved and complete  
 **Next phase after approval:** [06-public-layout-and-ui-polish.md](06-public-layout-and-ui-polish.md)
 
@@ -188,4 +188,14 @@ Headed browser:
 
 ## Completion notes
 
-_Fill this in after the phase is finished._
+Completed on 2026-12-24.
+
+- Wrapped the existing product flags in `SaasModule`, `ModuleRegistry`, and `ModuleManager`. `Product::moduleEnabled()` delegates to the manager.
+- Kept Pennant and used it for per-tenant overrides scoped to `Team`. A globally disabled or locked module cannot be enabled for one tenant. A globally enabled module may be turned off for one tenant.
+- Central `/platform/tenants/{team}` can save those overrides. Changes are audited. Tenant users cannot change entitlements.
+- `module:` still returns `404` for a globally disabled module. A second check after authentication applies tenant overrides on routes without a team slug, including notifications and the API.
+- Added `php artisan make:saas-module {Name}` and `docs/modules.md`.
+- Checks: `php artisan test` 370 passed / 1517 assertions; `npx tsc --noEmit` passed; `pint --test` passed; `phpstan analyse` passed; `npm run check` passed.
+- Browser: platform admin disabled billing globally, Northwind hid Billing and `/demo-northwind/billing` returned `404`; after re-enabling billing globally, a Northwind-only override left Contoso billing available. Tenant detail showed billing locked off while it was globally disabled, and platform locked on. Desktop and mobile navigation matched. No console or hydration errors. Demo billing state was restored afterwards.
+- Security self-review: module checks stay server-side, unknown keys fail closed, tenant overrides cannot enable a globally disabled module, only platform admins can write overrides, and Central screens stay on the global flags.
+- Waiting for approval before Phase 6.
