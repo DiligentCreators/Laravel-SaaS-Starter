@@ -13,7 +13,7 @@ class TenantDomainPolicy
      */
     public function viewAny(User $user, Team $team): bool
     {
-        return $user->ownsTeam($team);
+        return $user->hasWorkspacePermission($team, 'domains.view');
     }
 
     /**
@@ -21,7 +21,7 @@ class TenantDomainPolicy
      */
     public function create(User $user, Team $team): bool
     {
-        return $user->ownsTeam($team);
+        return $user->hasWorkspacePermission($team, 'domains.create');
     }
 
     /**
@@ -29,7 +29,7 @@ class TenantDomainPolicy
      */
     public function update(User $user, TenantDomain $domain): bool
     {
-        return $user->ownsTeam($domain->team);
+        return $user->hasWorkspacePermission($domain->team, 'domains.edit');
     }
 
     /**
@@ -37,6 +37,6 @@ class TenantDomainPolicy
      */
     public function delete(User $user, TenantDomain $domain): bool
     {
-        return $user->ownsTeam($domain->team);
+        return $user->hasWorkspacePermission($domain->team, 'domains.delete');
     }
 }

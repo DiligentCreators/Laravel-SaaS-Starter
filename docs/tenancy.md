@@ -125,3 +125,5 @@ The user must already exist. This is an Artisan command, not a public registrati
 - [configuration.md](configuration.md)
 - [runtime-settings.md](runtime-settings.md)
 - [creating-a-saas.md](creating-a-saas.md)
+- [module-blueprint.md](module-blueprint.md)
+- [project-conventions.md](project-conventions.md)

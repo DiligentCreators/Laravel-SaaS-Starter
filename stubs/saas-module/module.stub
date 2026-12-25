@@ -1,0 +1,43 @@
+<?php
+
+namespace App\Modules\{{ name }};
+
+use App\Modules\Module;
+
+class {{ class }} extends Module
+{
+    public function key(): string
+    {
+        return '{{ key }}';
+    }
+
+    public function name(): string
+    {
+        return '{{ name }}';
+    }
+
+    public function description(): string
+    {
+        return 'Describe this module.';
+    }
+
+    public function category(): string
+    {
+        return 'custom';
+    }
+
+    public function enabledByDefault(): bool
+    {
+        return false;
+    }
+
+    public function permissions(): array
+    {
+        return [
+            $this->permission('{{ key }}.view', 'View {{ label }}', '{{ key }}', '{{ label }}', 'view'),
+            $this->permission('{{ key }}.create', 'Create {{ label }}', '{{ key }}', '{{ label }}', 'create'),
+            $this->permission('{{ key }}.edit', 'Edit {{ label }}', '{{ key }}', '{{ label }}', 'edit'),
+            $this->permission('{{ key }}.delete', 'Delete {{ label }}', '{{ key }}', '{{ label }}', 'delete'),
+        ];
+    }
+}

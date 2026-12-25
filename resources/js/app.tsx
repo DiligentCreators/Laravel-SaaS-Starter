@@ -1,4 +1,4 @@
-import { createInertiaApp } from '@inertiajs/react';
+import { createInertiaApp, router } from '@inertiajs/react';
 import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { initializeTheme } from '@/hooks/use-appearance';
@@ -7,6 +7,7 @@ import AuthLayout from '@/layouts/auth-layout';
 import PlatformLayout from '@/layouts/platform-layout';
 import PublicLayout from '@/layouts/public-layout';
 import SettingsLayout from '@/layouts/settings/layout';
+import { setUrlDefaults } from '@/wayfinder';
 import { configureEcho } from '@laravel/echo-react';
 
 configureEcho({
@@ -14,6 +15,36 @@ configureEcho({
 });
 
 const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
+
+function syncUrlDefaults(props: {
+    central?: { prefix?: string };
+    currentTeam?: { slug?: string } | null;
+}): void {
+    setUrlDefaults({
+        central_prefix: props.central?.prefix,
+        current_team: props.currentTeam?.slug,
+        team: props.currentTeam?.slug,
+    });
+}
+
+function applyBrandTheme(theme?: { css?: string }): void {
+    if (typeof document === 'undefined' || typeof theme?.css !== 'string') {
+        return;
+    }
+
+    const tag = document.getElementById('brand-theme');
+
+    if (tag) {
+        tag.textContent = theme.css;
+    }
+}
+
+router.on('navigate', (event) => {
+    syncUrlDefaults(event.detail.page.props);
+    applyBrandTheme(
+        event.detail.page.props.theme as { css?: string } | undefined,
+    );
+});
 
 void createInertiaApp({
     title: (title) => (title ? `${title} - ${appName}` : appName),
@@ -27,7 +58,6 @@ void createInertiaApp({
             case name.startsWith('auth/'):
                 return AuthLayout;
             case name.startsWith('settings/'):
-            case name.startsWith('teams/'):
                 return [AppLayout, SettingsLayout];
             case name.startsWith('platform/'):
                 return PlatformLayout;
@@ -36,7 +66,10 @@ void createInertiaApp({
         }
     },
     strictMode: true,
-    withApp(app) {
+    withApp(app, { page }) {
+        syncUrlDefaults(page.props);
+        applyBrandTheme(page.props.theme as { css?: string } | undefined);
+
         return (
             <TooltipProvider delayDuration={0}>
                 {app}
@@ -45,7 +78,7 @@ void createInertiaApp({
         );
     },
     progress: {
-        color: '#4B5563',
+        color: '#4F46E5',
     },
 });
 

@@ -30,4 +30,11 @@ class AuditModule extends Module
     {
         return true;
     }
+
+    public function permissions(): array
+    {
+        return [
+            $this->permission('audit.view', 'View audit log', 'audit', 'Audit log', 'view'),
+        ];
+    }
 }

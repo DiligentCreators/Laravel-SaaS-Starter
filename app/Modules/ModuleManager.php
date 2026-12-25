@@ -59,6 +59,32 @@ class ModuleManager
             return true;
         }
 
+        if (! Feature::for($team)->active($this->featureName($key))) {
+            return false;
+        }
+
+        return Feature::for($team)->active($this->workspaceFeatureName($key));
+    }
+
+    /**
+     * Determine whether Central allows a module for the given tenant.
+     */
+    public function allowedByCentral(?Team $team, string $key): bool
+    {
+        if (! $this->globallyEnabled($key)) {
+            return false;
+        }
+
+        $module = $this->registry->get($key);
+
+        if ($module === null) {
+            return false;
+        }
+
+        if ($module->locked() || $team === null) {
+            return true;
+        }
+
         return Feature::for($team)->active($this->featureName($key));
     }
 
@@ -97,7 +123,7 @@ class ModuleManager
                 'name' => $module->name(),
                 'description' => $module->description(),
                 'globallyEnabled' => $globallyEnabled,
-                'enabled' => $this->enabledFor($team, $module->key()),
+                'enabled' => $this->allowedByCentral($team, $module->key()),
                 'locked' => $locked,
                 'overridden' => $globallyEnabled && ! $module->locked() && ! Feature::for($team)->active($this->featureName($module->key())),
             ];
@@ -131,11 +157,73 @@ class ModuleManager
     }
 
     /**
-     * Pennant feature name for a module key.
+     * Workspace-owned module toggle state, limited by Central.
+     *
+     * @return list<array{key: string, name: string, description: string, allowedByCentral: bool, enabled: bool, locked: bool}>
+     */
+    public function workspaceModuleState(Team $team): array
+    {
+        $state = [];
+
+        foreach ($this->registry->all() as $module) {
+            if ($module->key() === 'platform') {
+                continue;
+            }
+
+            $allowedByCentral = $this->allowedByCentral($team, $module->key());
+            $locked = $module->locked() || ! $allowedByCentral;
+
+            $state[] = [
+                'key' => $module->key(),
+                'name' => $module->name(),
+                'description' => $module->description(),
+                'allowedByCentral' => $allowedByCentral,
+                'enabled' => $this->enabledFor($team, $module->key()),
+                'locked' => $locked,
+            ];
+        }
+
+        return $state;
+    }
+
+    /**
+     * Persist workspace module toggles within Central limits.
+     *
+     * @param  array<string, bool>  $modules
+     */
+    public function syncWorkspaceModules(Team $team, array $modules): void
+    {
+        foreach ($this->registry->all() as $module) {
+            $key = $module->key();
+
+            if ($key === 'platform' || $module->locked() || ! $this->allowedByCentral($team, $key)) {
+                continue;
+            }
+
+            $enabled = $modules[$key] ?? true;
+
+            if ($enabled) {
+                Feature::for($team)->activate($this->workspaceFeatureName($key));
+            } else {
+                Feature::for($team)->deactivate($this->workspaceFeatureName($key));
+            }
+        }
+    }
+
+    /**
+     * Pennant feature name for a Central tenant override.
      */
     public function featureName(string $key): string
     {
         return 'module:'.$key;
+    }
+
+    /**
+     * Pennant feature name for a workspace module toggle.
+     */
+    public function workspaceFeatureName(string $key): string
+    {
+        return 'workspace-module:'.$key;
     }
 
     /**
@@ -175,6 +263,6 @@ class ModuleManager
             return false;
         }
 
-        return $request->is('platform') || $request->is('platform/*') || $request->routeIs('platform.*');
+        return $request->routeIs('platform.*');
     }
 }

@@ -1,6 +1,7 @@
 import type { Auth } from '@/types/auth';
 import type { Product } from '@/types/product';
 import type { Team } from '@/types/teams';
+import type { SharedTheme } from '@/types/theme';
 
 declare module 'react' {
     interface InputHTMLAttributes<T> {
@@ -13,6 +14,11 @@ declare module '@inertiajs/core' {
         sharedPageProps: {
             name: string;
             product: Product;
+            central?: {
+                prefix: string;
+                url: string;
+                routingMode: 'path' | 'path_prefixed' | 'subdomain' | 'custom';
+            };
             auth: Auth;
             sidebarOpen: boolean;
             currentTeam: Team | null;
@@ -24,6 +30,13 @@ declare module '@inertiajs/core' {
                 enabled: boolean;
                 publicKey: string | null;
                 ready: boolean;
+            };
+            theme: SharedTheme;
+            shell: 'central' | 'tenant' | 'public';
+            navigation: {
+                shell: 'central' | 'tenant' | 'public';
+                showWorkspaceSwitcher: boolean;
+                isPlatformAdmin?: boolean;
             };
             [key: string]: unknown;
         };

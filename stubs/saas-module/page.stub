@@ -1,0 +1,34 @@
+import { Head } from '@inertiajs/react';
+import Heading from '@/components/heading';
+
+type Props = {
+    teamName: string;
+};
+
+export default function {{ name }}Index({ teamName }: Props) {
+    return (
+        <>
+            <Head title="{{ label }}" />
+
+            <div className="flex h-full flex-1 flex-col gap-6 p-4">
+                <Heading
+                    title="{{ label }}"
+                    description={`Starter page for the ${teamName} workspace`}
+                />
+
+                <p className="text-sm text-muted-foreground">
+                    Replace this scaffold with the {{ label }} module UI. Keep theme tokens and permission checks in place.
+                </p>
+            </div>
+        </>
+    );
+}
+
+{{ name }}Index.layout = {
+    breadcrumbs: [
+        {
+            title: '{{ label }}',
+            href: '#',
+        },
+    ],
+};

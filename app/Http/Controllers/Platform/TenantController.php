@@ -9,6 +9,7 @@ use App\Enums\TenantStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Platform\StoreTenantRequest;
 use App\Http\Requests\Platform\UpdateTenantStatusRequest;
+use App\Models\AuditLog;
 use App\Models\Membership;
 use App\Models\Team;
 use App\Models\User;
@@ -126,6 +127,22 @@ class TenantController extends Controller
                 ])
                 ->values(),
             'modules' => $this->modules->tenantOverrideState($team),
+            'activity' => AuditLog::query()
+                ->withoutTenantScope()
+                ->with('user')
+                ->where('team_id', $team->id)
+                ->latest()
+                ->limit(10)
+                ->get()
+                ->map(fn (AuditLog $log) => [
+                    'id' => $log->id,
+                    'action' => $log->action,
+                    'actor' => $log->user?->name,
+                    'createdAt' => $log->created_at?->toIso8601String(),
+                ]),
+            'tab' => in_array(request()->string('tab')->toString(), ['overview', 'modules', 'members', 'activity'], true)
+                ? request()->string('tab')->toString()
+                : 'overview',
         ]);
     }
 

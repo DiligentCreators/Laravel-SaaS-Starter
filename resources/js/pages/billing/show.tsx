@@ -12,8 +12,45 @@ type PlanSummary = {
     checkoutAvailable?: boolean;
 };
 
+type InvoiceLine = {
+    type: string;
+    description: string;
+    amountMinor: number;
+};
+
+type Invoice = {
+    id: number;
+    number: string;
+    status: string;
+    statusLabel: string;
+    billingMode: string;
+    currency: string;
+    totalMinor: number;
+    dueAt: string | null;
+    paidAt: string | null;
+    lines: InvoiceLine[];
+};
+
 type Props = {
     plan: PlanSummary | null;
+    billingMode: string;
+    preview: {
+        mode: string;
+        currency: string;
+        total_minor: number;
+        lines: Array<{
+            type: string;
+            description: string;
+            amount_minor: number;
+        }>;
+    };
+    subscription: {
+        status: string;
+        price: string | null;
+        onTrial: boolean;
+        active: boolean;
+    } | null;
+    invoices: Invoice[];
     usage: {
         seats: number;
         seatLimit: number | null;
@@ -28,8 +65,16 @@ function formatLimit(used: number, limit: number | null): string {
     return limit === null ? `${used} / Unlimited` : `${used} / ${limit}`;
 }
 
+function money(minor: number, currency: string): string {
+    return `${(minor / 100).toFixed(2)} ${currency.toUpperCase()}`;
+}
+
 export default function BillingShow({
     plan,
+    billingMode,
+    preview,
+    subscription,
+    invoices,
     usage,
     plans,
     stripeConfigured,
@@ -60,6 +105,60 @@ export default function BillingShow({
                         Branches{' '}
                         {formatLimit(usage.branches, usage.branchLimit)}
                     </p>
+                    <p className="mt-2 text-sm text-muted-foreground">
+                        Billing mode: {billingMode.replaceAll('_', ' ')}
+                    </p>
+                    <p className="text-sm text-muted-foreground">
+                        Current charge preview:{' '}
+                        {money(preview.total_minor, preview.currency)}
+                    </p>
+                </div>
+
+                <div className="rounded-lg border p-4">
+                    <div className="font-medium">Subscription</div>
+                    {subscription ? (
+                        <p className="mt-2 text-sm text-muted-foreground">
+                            Status {subscription.status}
+                            {subscription.active ? ' · Active' : ''}
+                            {subscription.onTrial ? ' · Trial' : ''}
+                        </p>
+                    ) : (
+                        <p className="mt-2 text-sm text-muted-foreground">
+                            No Stripe subscription is active for this workspace.
+                        </p>
+                    )}
+                </div>
+
+                <div className="space-y-3 rounded-lg border p-4">
+                    <div className="font-medium">Invoices</div>
+                    {invoices.length === 0 ? (
+                        <p className="text-sm text-muted-foreground">
+                            No invoices have been generated yet.
+                        </p>
+                    ) : (
+                        invoices.map((invoice) => (
+                            <div
+                                key={invoice.id}
+                                className="rounded-md border p-3"
+                            >
+                                <div className="flex items-center justify-between gap-2">
+                                    <span className="font-medium">
+                                        {invoice.number}
+                                    </span>
+                                    <Badge variant="secondary">
+                                        {invoice.statusLabel}
+                                    </Badge>
+                                </div>
+                                <p className="text-sm text-muted-foreground">
+                                    {money(
+                                        invoice.totalMinor,
+                                        invoice.currency,
+                                    )}{' '}
+                                    · {invoice.billingMode.replaceAll('_', ' ')}
+                                </p>
+                            </div>
+                        ))
+                    )}
                 </div>
 
                 <div className="space-y-3">

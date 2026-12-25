@@ -108,7 +108,7 @@ test('tenant users cannot view the central audit viewer', function () {
     $this
         ->actingAs($user)
         ->get(route('platform.audit-logs.index'))
-        ->assertForbidden();
+        ->assertNotFound();
 });
 
 test('guests are redirected to login from the central audit viewer', function () {

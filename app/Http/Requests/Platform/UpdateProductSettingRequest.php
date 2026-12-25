@@ -4,9 +4,12 @@ namespace App\Http\Requests\Platform;
 
 use App\Enums\TenantIdentification;
 use App\Product\ProductSettings;
+use App\Routing\CentralPrefix;
+use App\Rules\ValidCentralPrefix;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 class UpdateProductSettingRequest extends FormRequest
 {
@@ -16,6 +19,40 @@ class UpdateProductSettingRequest extends FormRequest
     public function authorize(): bool
     {
         return $this->user()?->isPlatformAdmin() ?? false;
+    }
+
+    /**
+     * Settings hub URL for the tab that submitted this form.
+     */
+    public function settingsHubUrl(): string
+    {
+        return route('platform.settings', ['tab' => $this->settingsTab()]);
+    }
+
+    /**
+     * Resolve the settings tab from the submitting page.
+     */
+    public function settingsTab(): string
+    {
+        $referer = (string) $this->headers->get('referer', '');
+        $query = parse_url($referer, PHP_URL_QUERY);
+
+        if (! is_string($query) || $query === '') {
+            return 'general';
+        }
+
+        $params = [];
+        parse_str($query, $params);
+
+        return ($params['tab'] ?? null) === 'routing' ? 'routing' : 'general';
+    }
+
+    /**
+     * Keep validation errors on the settings hub instead of the legacy product URL.
+     */
+    protected function getRedirectUrl(): string
+    {
+        return $this->settingsHubUrl();
     }
 
     /**
@@ -36,6 +73,9 @@ class UpdateProductSettingRequest extends FormRequest
             'demo_enabled' => $this->boolean('demo_enabled'),
             'support_address' => $this->filled('support_address') ? $this->string('support_address')->toString() : null,
             'sms_from' => $this->filled('sms_from') ? $this->string('sms_from')->toString() : null,
+            'central_prefix' => $this->filled('central_prefix')
+                ? $this->string('central_prefix')->trim()->lower()->toString()
+                : app(CentralPrefix::class)->current(),
         ]);
     }
 
@@ -50,7 +90,10 @@ class UpdateProductSettingRequest extends FormRequest
 
         return [
             'product_name' => ['required', 'string', 'max:255'],
+            'central_prefix' => ['required', 'string', new ValidCentralPrefix],
+            'confirm_prefix' => ['nullable', 'string', 'max:32'],
             'identification' => ['required', 'string', Rule::enum(TenantIdentification::class)],
+            'confirm_routing' => ['nullable', 'string', 'max:32'],
             'central_domain' => ['required', 'string', 'max:255'],
             'domain_verification_prefix' => ['required', 'string', 'max:255'],
             'modules' => ['required', 'array'],
@@ -101,6 +144,33 @@ class UpdateProductSettingRequest extends FormRequest
             'cashier_currency.size' => 'Enter a three-letter billing currency code.',
             'google_redirect_uri.url' => 'Enter a valid Google redirect URI.',
             'github_redirect_uri.url' => 'Enter a valid GitHub redirect URI.',
+            'central_prefix.required' => 'Enter the Central URL prefix.',
+        ];
+    }
+
+    /**
+     * Require confirmation when the Central prefix or routing mode changes.
+     *
+     * @return array<int, callable(Validator): void>
+     */
+    public function after(): array
+    {
+        return [
+            function (Validator $validator): void {
+                $currentPrefix = app(CentralPrefix::class)->current();
+                $nextPrefix = strtolower((string) $this->input('central_prefix', $currentPrefix));
+
+                if ($nextPrefix !== $currentPrefix && $this->string('confirm_prefix')->toString() !== $nextPrefix) {
+                    $validator->errors()->add('confirm_prefix', __('Type the new Central URL prefix to confirm this change.'));
+                }
+
+                $currentMode = (string) config('product.identification');
+                $nextMode = (string) $this->input('identification', $currentMode);
+
+                if ($nextMode !== $currentMode && $this->string('confirm_routing')->toString() !== 'SWITCH') {
+                    $validator->errors()->add('confirm_routing', __('Type SWITCH to confirm the tenant routing mode change.'));
+                }
+            },
         ];
     }
 }

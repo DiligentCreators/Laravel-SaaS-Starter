@@ -53,6 +53,10 @@ class InitializeTenantContext
     public function terminate(Request $request, Response $response): void
     {
         $this->context->clear();
+
+        if (function_exists('setPermissionsTeamId')) {
+            setPermissionsTeamId(null);
+        }
     }
 
     /**

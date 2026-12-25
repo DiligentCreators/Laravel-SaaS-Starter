@@ -1,12 +1,17 @@
 <?php
 
 use App\Http\Middleware\ApplyPlatformSettings;
+use App\Http\Middleware\EnsureCentralPrefix;
 use App\Http\Middleware\EnsureProductModule;
 use App\Http\Middleware\EnsureTenantProductModules;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\InitializeTenantContext;
+use App\Http\Middleware\RedirectCanonicalTenantUrl;
+use App\Http\Middleware\SetCentralUrlDefaults;
+use App\Http\Middleware\SetPermissionsTeamId;
 use App\Http\Middleware\SetTeamUrlDefaults;
+use App\Http\Responses\AuthenticatedHomePath;
 use App\Mail\EmailLogger;
 use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Foundation\Application;
@@ -26,6 +31,10 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->redirectUsersTo(
+            fn (Request $request): string => app(AuthenticatedHomePath::class)($request),
+        );
+
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
 
         $middleware->validateCsrfTokens(except: [
@@ -34,6 +43,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->web(prepend: [
             ApplyPlatformSettings::class,
+            SetCentralUrlDefaults::class,
             InitializeTenantContext::class,
         ]);
 
@@ -44,6 +54,8 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->web(append: [
             HandleAppearance::class,
+            SetPermissionsTeamId::class,
+            RedirectCanonicalTenantUrl::class,
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
             SetTeamUrlDefaults::class,
@@ -51,6 +63,7 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
 
         $middleware->api(append: [
+            SetPermissionsTeamId::class,
             EnsureTenantProductModules::class,
         ]);
 
@@ -59,6 +72,11 @@ return Application::configure(basePath: dirname(__DIR__))
             'ability' => CheckForAnyAbility::class,
             'module' => EnsureProductModule::class,
         ]);
+
+        $middleware->prependToPriorityList(
+            before: AuthenticatesRequests::class,
+            prepend: EnsureCentralPrefix::class,
+        );
 
         $middleware->prependToPriorityList(
             before: AuthenticatesRequests::class,

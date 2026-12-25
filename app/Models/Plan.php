@@ -19,6 +19,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read Collection<int, PlanFeature> $features
+ * @property-read int|null $workspaces_count
  */
 #[Fillable(['name', 'slug', 'stripe_price_id', 'is_free'])]
 class Plan extends Model
@@ -34,6 +35,16 @@ class Plan extends Model
     public function features(): HasMany
     {
         return $this->hasMany(PlanFeature::class);
+    }
+
+    /**
+     * Get the workspaces assigned to this plan.
+     *
+     * @return HasMany<Team, $this>
+     */
+    public function teams(): HasMany
+    {
+        return $this->hasMany(Team::class);
     }
 
     /**

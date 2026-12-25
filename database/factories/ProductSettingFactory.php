@@ -20,6 +20,8 @@ class ProductSettingFactory extends Factory
     {
         return [
             'product_name' => 'DC SaaS Foundation',
+            'central_prefix' => 'platform',
+            'previous_central_prefixes' => [],
             'identification' => TenantIdentification::Path,
             'central_domain' => 'laravel-saas-starter.test',
             'domain_verification_prefix' => '_dc-foundation',
@@ -50,6 +52,10 @@ class ProductSettingFactory extends Factory
             'stripe_secret' => null,
             'stripe_webhook_secret' => null,
             'cashier_currency' => 'usd',
+            'billing_mode' => 'per_workspace',
+            'workspace_price_minor' => 0,
+            'module_prices' => [],
+            'billing_currency' => 'usd',
             'reverb_app_id' => null,
             'reverb_app_key' => null,
             'reverb_app_secret' => null,
@@ -57,6 +63,8 @@ class ProductSettingFactory extends Factory
             'reverb_port' => null,
             'reverb_scheme' => null,
             'demo_enabled' => false,
+            'theme' => null,
+            'allow_workspace_theme_override' => true,
         ];
     }
 

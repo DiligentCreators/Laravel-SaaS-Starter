@@ -30,4 +30,12 @@ class SupportModule extends Module
     {
         return false;
     }
+
+    public function permissions(): array
+    {
+        return [
+            $this->permission('support.view', 'View support requests', 'support', 'Support', 'view'),
+            $this->permission('support.create', 'Send support requests', 'support', 'Support', 'create'),
+        ];
+    }
 }

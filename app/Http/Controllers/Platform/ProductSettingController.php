@@ -8,8 +8,8 @@ use App\Http\Requests\Platform\UpdateProductSettingRequest;
 use App\Product\ApplyProductSettings;
 use App\Product\ProductSettings;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\URL;
 use Inertia\Inertia;
-use Inertia\Response;
 
 class ProductSettingController extends Controller
 {
@@ -22,16 +22,9 @@ class ProductSettingController extends Controller
     /**
      * Show the platform product settings form.
      */
-    public function edit(): Response
+    public function edit(): RedirectResponse
     {
-        return Inertia::render('platform/product/edit', [
-            'settings' => $this->productSettings->formState(),
-            'modules' => $this->productSettings->moduleOptions(),
-            'identifications' => $this->productSettings->identificationOptions(),
-            'smsDrivers' => [
-                ['value' => 'log', 'label' => 'Log'],
-            ],
-        ]);
+        return to_route('platform.settings', ['tab' => 'general']);
     }
 
     /**
@@ -39,8 +32,12 @@ class ProductSettingController extends Controller
      */
     public function update(UpdateProductSettingRequest $request): RedirectResponse
     {
+        $previousPrefix = (string) config('product.central_prefix', 'platform');
+        $previousMode = (string) config('product.identification');
+
         $settings = $this->productSettings->save($request->safe()->only([
             'product_name',
+            'central_prefix',
             'identification',
             'central_domain',
             'domain_verification_prefix',
@@ -69,19 +66,50 @@ class ProductSettingController extends Controller
 
         $this->applyProductSettings->apply();
 
+        URL::defaults([
+            'central_prefix' => $settings->central_prefix,
+        ]);
+
         $this->auditLogger->record(
             $request->user(),
             null,
             'platform.product.settings.updated',
             $settings,
             [
-                'identification' => $settings->identification->value,
+                'identification' => $settings->identificationValue(),
                 'modules' => $settings->modules,
+                'central_prefix' => $settings->central_prefix,
             ],
         );
 
+        if ($previousPrefix !== $settings->central_prefix) {
+            $this->auditLogger->record(
+                $request->user(),
+                null,
+                'platform.central.prefix.updated',
+                $settings,
+                [
+                    'from' => $previousPrefix,
+                    'to' => $settings->central_prefix,
+                ],
+            );
+        }
+
+        if ($previousMode !== $settings->identificationValue()) {
+            $this->auditLogger->record(
+                $request->user(),
+                null,
+                'platform.routing.mode.updated',
+                $settings,
+                [
+                    'from' => $previousMode,
+                    'to' => $settings->identificationValue(),
+                ],
+            );
+        }
+
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Product settings saved.')]);
 
-        return to_route('platform.product.edit');
+        return redirect()->to($request->settingsHubUrl());
     }
 }

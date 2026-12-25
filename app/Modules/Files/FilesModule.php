@@ -30,4 +30,13 @@ class FilesModule extends Module
     {
         return true;
     }
+
+    public function permissions(): array
+    {
+        return [
+            $this->permission('files.view', 'View files', 'files', 'Files', 'view'),
+            $this->permission('files.create', 'Upload files', 'files', 'Files', 'create'),
+            $this->permission('files.delete', 'Delete files', 'files', 'Files', 'delete'),
+        ];
+    }
 }

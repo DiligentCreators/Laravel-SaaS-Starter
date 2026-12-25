@@ -15,14 +15,16 @@ test('platform admins can view mail settings', function () {
 
     $this
         ->actingAs($admin)
+        ->followingRedirects()
         ->get(route('platform.mail.edit'))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->component('platform/mail/edit')
-            ->has('settings')
-            ->missing('settings.postmark_token')
-            ->missing('settings.mailgun_secret')
-            ->missing('settings.smtp_password'));
+            ->component('platform/settings/index')
+            ->where('tab', 'mail')
+            ->has('mail.settings')
+            ->missing('mail.settings.postmark_token')
+            ->missing('mail.settings.mailgun_secret')
+            ->missing('mail.settings.smtp_password'));
 });
 
 test('regular users cannot view mail settings', function () {
@@ -31,7 +33,7 @@ test('regular users cannot view mail settings', function () {
     $this
         ->actingAs($user)
         ->get(route('platform.mail.edit'))
-        ->assertForbidden();
+        ->assertNotFound();
 });
 
 test('guests are redirected to login from mail settings', function () {
@@ -172,7 +174,7 @@ test('invalid mail driver and from address are rejected', function () {
         ->actingAs($admin)
         ->from(route('platform.mail.edit'))
         ->put(route('platform.mail.update'), [
-            'mailer' => 'ses',
+            'mailer' => 'pigeon',
             'delivery' => 'later',
             'from_address' => 'not-an-email',
             'from_name' => 'Example SaaS',
@@ -251,7 +253,7 @@ test('regular users cannot send a test email', function () {
         ->post(route('platform.mail.test'), [
             'recipient' => 'ops@example.com',
         ])
-        ->assertForbidden();
+        ->assertNotFound();
 });
 
 test('queued delivery uses the default queue connection', function () {

@@ -25,8 +25,10 @@ class StoredFileController extends Controller
     /**
      * Display files for the current team.
      */
-    public function index(Team $current_team): Response
+    public function index(Request $request, Team $current_team): Response
     {
+        abort_unless($request->user()?->hasWorkspacePermission($current_team, 'files.view'), 403);
+
         $files = StoredFile::query()
             ->latest()
             ->get()
@@ -70,8 +72,10 @@ class StoredFileController extends Controller
     /**
      * Download a team file.
      */
-    public function download(Team $current_team, StoredFile $file): StreamedResponse
+    public function download(Request $request, Team $current_team, StoredFile $file): StreamedResponse
     {
+        abort_unless($request->user()?->hasWorkspacePermission($current_team, 'files.view'), 403);
+
         $this->ensureFileBelongsToTeam($current_team, $file);
 
         abort_unless(Storage::disk($file->disk)->exists($file->path), 404);
@@ -84,6 +88,8 @@ class StoredFileController extends Controller
      */
     public function destroy(Request $request, Team $current_team, StoredFile $file): RedirectResponse
     {
+        abort_unless($request->user()?->hasWorkspacePermission($current_team, 'files.delete'), 403);
+
         $this->ensureFileBelongsToTeam($current_team, $file);
 
         Storage::disk($file->disk)->delete($file->path);

@@ -2,6 +2,8 @@
 
 namespace App\Modules\Contracts;
 
+use App\Permissions\PermissionDefinition;
+
 interface SaasModule
 {
     /**
@@ -33,4 +35,11 @@ interface SaasModule
      * Determine whether Central cannot turn this module off.
      */
     public function locked(): bool;
+
+    /**
+     * Permission definitions this module contributes to the workspace matrix.
+     *
+     * @return list<PermissionDefinition>
+     */
+    public function permissions(): array;
 }

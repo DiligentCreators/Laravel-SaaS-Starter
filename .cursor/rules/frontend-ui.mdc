@@ -1,0 +1,13 @@
+---
+description: Inertia React UI, Wayfinder, theme, and shell conventions
+globs: resources/js/**/*.{ts,tsx},resources/css/**/*.css
+alwaysApply: false
+---
+
+# Frontend UI
+
+- Keep Inertia React pages in `resources/js/pages`. Use existing layouts: Central, tenant, public, and settings.
+- Import Wayfinder helpers from `@/routes/` or `@/actions/`. Do not hard-code named route URLs when a helper exists.
+- Use shadcn/Radix components, Tailwind 4 tokens, and the shared theme. Do not introduce a second component or color system.
+- Hide tenant navigation with `product.modules` and `usePermissions()`. Central never renders the workspace switcher.
+- Reuse `Heading`, form error components, and existing page spacing (`flex h-full flex-1 flex-col gap-6 p-4`).

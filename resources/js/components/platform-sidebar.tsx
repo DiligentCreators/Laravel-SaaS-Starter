@@ -1,11 +1,12 @@
 import { Link } from '@inertiajs/react';
 import {
-    Bell,
     Building2,
     LayoutDashboard,
     Mail,
+    Puzzle,
     ScrollText,
-    SlidersHorizontal,
+    Settings,
+    Shield,
 } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { NavMain } from '@/components/nav-main';
@@ -19,49 +20,45 @@ import {
     SidebarMenuButton,
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
-import { overview } from '@/routes/platform';
+import { overview, settings as settingsIndex } from '@/routes/platform';
 import { index as auditLogsIndex } from '@/routes/platform/audit-logs';
 import { index as emailLogsIndex } from '@/routes/platform/email-logs';
-import { edit as mailEdit } from '@/routes/platform/mail';
-import { edit as productEdit } from '@/routes/platform/product';
-import { edit as webPushEdit } from '@/routes/platform/web-push';
+import { index as modulesIndex } from '@/routes/platform/modules';
 import { index as tenantsIndex } from '@/routes/platform/tenants';
 import type { NavItem } from '@/types';
 
 export function PlatformSidebar() {
-    const mainNavItems: NavItem[] = [
+    const platformItems: NavItem[] = [
         {
             title: 'Overview',
             href: overview(),
             icon: LayoutDashboard,
         },
         {
-            title: 'Tenants',
+            title: 'Workspaces',
             href: tenantsIndex(),
             icon: Building2,
         },
         {
-            title: 'Product settings',
-            href: productEdit(),
-            icon: SlidersHorizontal,
+            title: 'Modules',
+            href: modulesIndex(),
+            icon: Puzzle,
         },
         {
-            title: 'Mail settings',
-            href: mailEdit(),
+            title: 'Platform Settings',
+            href: settingsIndex(),
+            icon: Settings,
+        },
+    ];
+
+    const operationsItems: NavItem[] = [
+        {
+            title: 'Central Email Logs',
+            href: emailLogsIndex(),
             icon: Mail,
         },
         {
-            title: 'Web Push',
-            href: webPushEdit(),
-            icon: Bell,
-        },
-        {
-            title: 'Email logs',
-            href: emailLogsIndex(),
-            icon: ScrollText,
-        },
-        {
-            title: 'Audit logs',
+            title: 'Audit Logs',
             href: auditLogsIndex(),
             icon: ScrollText,
         },
@@ -79,10 +76,17 @@ export function PlatformSidebar() {
                         </SidebarMenuButton>
                     </SidebarMenuItem>
                 </SidebarMenu>
+                <div className="px-2 pb-1 group-data-[collapsible=icon]:px-0">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-[var(--central-accent-soft)] px-2 py-0.5 text-[11px] font-semibold tracking-[0.06em] text-[var(--central-accent-text)] uppercase group-data-[collapsible=icon]:hidden">
+                        <Shield className="size-3" />
+                        Central Admin
+                    </span>
+                </div>
             </SidebarHeader>
 
             <SidebarContent>
-                <NavMain items={mainNavItems} />
+                <NavMain items={platformItems} label="Platform" />
+                <NavMain items={operationsItems} label="Operations" />
             </SidebarContent>
 
             <SidebarFooter>

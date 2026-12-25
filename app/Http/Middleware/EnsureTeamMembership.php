@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use App\Enums\TeamRole;
 use App\Models\Team;
 use App\Models\User;
+use App\Tenancy\TenantContext;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -65,10 +66,14 @@ class EnsureTeamMembership
     {
         $team = $request->route('current_team') ?? $request->route('team');
 
+        if ($team instanceof Team) {
+            return $team;
+        }
+
         if (is_string($team)) {
             $team = Team::where('slug', $team)->first();
         }
 
-        return $team;
+        return $team instanceof Team ? $team : app(TenantContext::class)->tenant();
     }
 }

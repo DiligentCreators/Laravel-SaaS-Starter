@@ -18,7 +18,28 @@ class MailSettings
      */
     public function current(): ?MailSetting
     {
-        $attributes = $this->cache->remember(
+        $attributes = $this->cachedAttributes();
+
+        if (is_array($attributes) && ! array_key_exists('ses_region', $attributes)) {
+            $this->cache->forget(RuntimeSettingsCache::MAIL);
+            $attributes = $this->cachedAttributes();
+        }
+
+        if (! is_array($attributes)) {
+            return null;
+        }
+
+        return (new MailSetting)->newFromBuilder($attributes);
+    }
+
+    /**
+     * Load cached mail setting attributes.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function cachedAttributes(): ?array
+    {
+        return $this->cache->remember(
             RuntimeSettingsCache::MAIL,
             'mail_settings',
             function (): ?array {
@@ -33,12 +54,6 @@ class MailSettings
                 return MailSetting::query()->first()?->getAttributes();
             },
         );
-
-        if (! is_array($attributes)) {
-            return null;
-        }
-
-        return (new MailSetting)->newFromBuilder($attributes);
     }
 
     /**
@@ -59,7 +74,10 @@ class MailSettings
      *     mailgun_domain: string|null,
      *     mailgun_region: string,
      *     mailgun_username: string|null,
-     *     mailgun_secret_configured: bool
+     *     mailgun_secret_configured: bool,
+     *     ses_key_configured: bool,
+     *     ses_secret_configured: bool,
+     *     ses_region: string
      * }
      */
     public function formState(): array
@@ -82,6 +100,9 @@ class MailSettings
             'mailgun_region' => $settings->mailgun_region ?? 'us',
             'mailgun_username' => $settings->mailgun_username ?? config('services.mailgun.username'),
             'mailgun_secret_configured' => filled($settings?->mailgun_secret) || filled(config('services.mailgun.secret')),
+            'ses_key_configured' => filled($settings?->ses_key) || filled(config('services.ses.key')),
+            'ses_secret_configured' => filled($settings?->ses_secret) || filled(config('services.ses.secret')),
+            'ses_region' => $settings->ses_region ?? (string) config('services.ses.region', 'us-east-1'),
         ];
     }
 
@@ -94,7 +115,7 @@ class MailSettings
     {
         $settings = $this->current() ?? new MailSetting;
 
-        foreach (['smtp_password', 'postmark_token', 'mailgun_secret'] as $secret) {
+        foreach (['smtp_password', 'postmark_token', 'mailgun_secret', 'ses_key', 'ses_secret'] as $secret) {
             if (! filled($attributes[$secret] ?? null)) {
                 unset($attributes[$secret]);
             }

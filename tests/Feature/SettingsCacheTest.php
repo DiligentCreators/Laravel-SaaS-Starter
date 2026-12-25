@@ -19,7 +19,7 @@ test('runtime settings are cached after the first successful read', function () 
 
     $admin = User::factory()->platformAdmin()->create();
 
-    $this->actingAs($admin)->get(route('platform.mail.edit'))->assertOk();
+    $this->actingAs($admin)->followingRedirects()->get(route('platform.mail.edit'))->assertOk();
 
     expect(Cache::has(RuntimeSettingsCache::MAIL))->toBeTrue()
         ->and(Cache::has(RuntimeSettingsCache::PRODUCT))->toBeTrue()
@@ -28,7 +28,7 @@ test('runtime settings are cached after the first successful read', function () 
     DB::flushQueryLog();
     DB::enableQueryLog();
 
-    $this->actingAs($admin)->get(route('platform.product.edit'))->assertOk();
+    $this->actingAs($admin)->followingRedirects()->get(route('platform.product.edit'))->assertOk();
 
     $queries = collect(DB::getQueryLog())->pluck('query')->implode(' ');
 

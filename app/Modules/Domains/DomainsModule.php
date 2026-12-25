@@ -30,4 +30,14 @@ class DomainsModule extends Module
     {
         return false;
     }
+
+    public function permissions(): array
+    {
+        return [
+            $this->permission('domains.view', 'View domains', 'domains', 'Domains', 'view'),
+            $this->permission('domains.create', 'Add domains', 'domains', 'Domains', 'create'),
+            $this->permission('domains.edit', 'Verify domains', 'domains', 'Domains', 'edit'),
+            $this->permission('domains.delete', 'Delete domains', 'domains', 'Domains', 'delete'),
+        ];
+    }
 }

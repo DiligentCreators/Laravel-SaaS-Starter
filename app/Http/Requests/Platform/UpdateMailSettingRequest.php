@@ -43,6 +43,9 @@ class UpdateMailSettingRequest extends FormRequest
             'mailgun_region' => ['nullable', 'required_if:mailer,'.MailDriver::Mailgun->value, 'string', Rule::in(['us', 'eu'])],
             'mailgun_username' => ['nullable', 'required_if:mailer,'.MailDriver::Mailgun->value, 'string', 'max:255'],
             'mailgun_secret' => ['nullable', 'string', 'max:255'],
+            'ses_key' => ['nullable', 'string', 'max:255'],
+            'ses_secret' => ['nullable', 'string', 'max:255'],
+            'ses_region' => ['nullable', 'required_if:mailer,'.MailDriver::Ses->value, 'string', 'max:32', 'regex:/^[a-z]{2}-[a-z0-9-]+-\d$/'],
         ];
     }
 
@@ -66,6 +69,8 @@ class UpdateMailSettingRequest extends FormRequest
             'mailgun_domain.required_if' => 'Enter the Mailgun domain.',
             'mailgun_region.required_if' => 'Choose the Mailgun region.',
             'mailgun_username.required_if' => 'Enter the Mailgun SMTP username.',
+            'ses_region.required_if' => 'Enter the Amazon SES region.',
+            'ses_region.regex' => 'Enter a valid Amazon SES region, such as us-east-1.',
         ];
     }
 
@@ -93,6 +98,20 @@ class UpdateMailSettingRequest extends FormRequest
                     && ! filled($settings?->mailgun_secret)
                     && ! filled(config('services.mailgun.secret'))) {
                     $validator->errors()->add('mailgun_secret', 'Enter the Mailgun SMTP password.');
+                }
+
+                if ($mailer === MailDriver::Ses->value
+                    && ! filled($this->input('ses_key'))
+                    && ! filled($settings?->ses_key)
+                    && ! filled(config('services.ses.key'))) {
+                    $validator->errors()->add('ses_key', 'Enter the Amazon SES access key ID.');
+                }
+
+                if ($mailer === MailDriver::Ses->value
+                    && ! filled($this->input('ses_secret'))
+                    && ! filled($settings?->ses_secret)
+                    && ! filled(config('services.ses.secret'))) {
+                    $validator->errors()->add('ses_secret', 'Enter the Amazon SES secret access key.');
                 }
             },
         ];

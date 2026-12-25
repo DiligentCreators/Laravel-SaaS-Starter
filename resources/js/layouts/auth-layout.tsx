@@ -1,4 +1,4 @@
-import AuthLayoutTemplate from '@/layouts/auth/auth-simple-layout';
+import PublicLayout from '@/layouts/public-layout';
 
 export default function AuthLayout({
     title = '',
@@ -10,8 +10,16 @@ export default function AuthLayout({
     children: React.ReactNode;
 }) {
     return (
-        <AuthLayoutTemplate title={title} description={description}>
-            {children}
-        </AuthLayoutTemplate>
+        <PublicLayout compact>
+            <div className="mx-auto flex w-full max-w-md flex-col gap-6 py-6">
+                <div className="space-y-2 text-center">
+                    <h1 className="text-xl font-semibold">{title}</h1>
+                    <p className="text-sm text-muted-foreground">
+                        {description}
+                    </p>
+                </div>
+                <div className="rounded-xl border bg-card p-8">{children}</div>
+            </div>
+        </PublicLayout>
     );
 }

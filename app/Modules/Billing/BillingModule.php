@@ -30,4 +30,12 @@ class BillingModule extends Module
     {
         return true;
     }
+
+    public function permissions(): array
+    {
+        return [
+            $this->permission('billing.view', 'View billing', 'billing', 'Billing', 'view', 'Plans, seats, and invoices.'),
+            $this->permission('billing.edit', 'Manage billing', 'billing', 'Billing', 'edit'),
+        ];
+    }
 }

@@ -31,7 +31,7 @@ test('regular users cannot view the overview dashboard', function () {
     $this
         ->actingAs($user)
         ->get(route('platform.overview'))
-        ->assertForbidden();
+        ->assertNotFound();
 });
 
 test('guests are redirected to login from the overview dashboard', function () {

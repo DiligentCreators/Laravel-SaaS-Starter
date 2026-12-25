@@ -2,7 +2,6 @@
 
 namespace App\Policies;
 
-use App\Enums\TeamRole;
 use App\Models\Branch;
 use App\Models\Team;
 use App\Models\User;
@@ -14,7 +13,7 @@ class BranchPolicy
      */
     public function viewAny(User $user, Team $team): bool
     {
-        return $user->belongsToTeam($team);
+        return $user->belongsToTeam($team) && $user->hasWorkspacePermission($team, 'branches.view');
     }
 
     /**
@@ -22,7 +21,7 @@ class BranchPolicy
      */
     public function view(User $user, Branch $branch): bool
     {
-        if (! $user->belongsToTeam($branch->team)) {
+        if (! $user->belongsToTeam($branch->team) || ! $user->hasWorkspacePermission($branch->team, 'branches.view')) {
             return false;
         }
 
@@ -38,7 +37,7 @@ class BranchPolicy
      */
     public function create(User $user, Team $team): bool
     {
-        return $this->managesBranches($user, $team);
+        return $user->hasWorkspacePermission($team, 'branches.create');
     }
 
     /**
@@ -46,7 +45,7 @@ class BranchPolicy
      */
     public function update(User $user, Branch $branch): bool
     {
-        return $this->managesBranches($user, $branch->team);
+        return $user->hasWorkspacePermission($branch->team, 'branches.edit');
     }
 
     /**
@@ -54,7 +53,7 @@ class BranchPolicy
      */
     public function delete(User $user, Branch $branch): bool
     {
-        return ! $branch->is_default && $this->managesBranches($user, $branch->team);
+        return ! $branch->is_default && $user->hasWorkspacePermission($branch->team, 'branches.delete');
     }
 
     /**
@@ -62,7 +61,7 @@ class BranchPolicy
      */
     public function assignMember(User $user, Branch $branch): bool
     {
-        return $this->managesBranches($user, $branch->team);
+        return $user->hasWorkspacePermission($branch->team, 'branches.assign');
     }
 
     /**
@@ -70,8 +69,7 @@ class BranchPolicy
      */
     private function managesBranches(User $user, Team $team): bool
     {
-        $role = $user->teamRole($team);
-
-        return $role !== null && $role->isAtLeast(TeamRole::Admin);
+        return $user->hasWorkspacePermission($team, 'branches.edit')
+            || $user->hasWorkspacePermission($team, 'branches.create');
     }
 }

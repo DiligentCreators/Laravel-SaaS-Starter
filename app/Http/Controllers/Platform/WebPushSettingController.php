@@ -11,7 +11,6 @@ use App\WebPush\WebPushSettings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
-use Inertia\Response;
 use Throwable;
 
 class WebPushSettingController extends Controller
@@ -25,11 +24,9 @@ class WebPushSettingController extends Controller
     /**
      * Show the platform Web Push settings form.
      */
-    public function edit(): Response
+    public function edit(): RedirectResponse
     {
-        return Inertia::render('platform/web-push/edit', [
-            'settings' => $this->webPushSettings->formState(),
-        ]);
+        return to_route('platform.settings', ['tab' => 'push']);
     }
 
     /**

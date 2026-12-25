@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\BillingMode;
 use App\Enums\TenantIdentification;
 use App\Settings\RuntimeSettingsCache;
 use Database\Factories\ProductSettingFactory;
@@ -14,6 +15,8 @@ use Illuminate\Support\Carbon;
 /**
  * @property int $id
  * @property string $product_name
+ * @property string $central_prefix
+ * @property list<string>|null $previous_central_prefixes
  * @property TenantIdentification $identification
  * @property string $central_domain
  * @property string $domain_verification_prefix
@@ -31,6 +34,10 @@ use Illuminate\Support\Carbon;
  * @property string|null $stripe_secret
  * @property string|null $stripe_webhook_secret
  * @property string|null $cashier_currency
+ * @property BillingMode $billing_mode
+ * @property int $workspace_price_minor
+ * @property array<string, int>|null $module_prices
+ * @property string $billing_currency
  * @property string|null $reverb_app_id
  * @property string|null $reverb_app_key
  * @property string|null $reverb_app_secret
@@ -38,11 +45,15 @@ use Illuminate\Support\Carbon;
  * @property int|null $reverb_port
  * @property string|null $reverb_scheme
  * @property bool $demo_enabled
+ * @property array<string, mixed>|null $theme
+ * @property bool $allow_workspace_theme_override
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
 #[Fillable([
     'product_name',
+    'central_prefix',
+    'previous_central_prefixes',
     'identification',
     'central_domain',
     'domain_verification_prefix',
@@ -60,6 +71,10 @@ use Illuminate\Support\Carbon;
     'stripe_secret',
     'stripe_webhook_secret',
     'cashier_currency',
+    'billing_mode',
+    'workspace_price_minor',
+    'module_prices',
+    'billing_currency',
     'reverb_app_id',
     'reverb_app_key',
     'reverb_app_secret',
@@ -67,6 +82,8 @@ use Illuminate\Support\Carbon;
     'reverb_port',
     'reverb_scheme',
     'demo_enabled',
+    'theme',
+    'allow_workspace_theme_override',
 ])]
 #[Hidden([
     'google_client_secret',
@@ -86,6 +103,11 @@ class ProductSetting extends Model
      */
     protected $attributes = [
         'demo_enabled' => false,
+        'central_prefix' => 'platform',
+        'billing_mode' => 'per_workspace',
+        'workspace_price_minor' => 0,
+        'billing_currency' => 'usd',
+        'allow_workspace_theme_override' => true,
     ];
 
     /**
@@ -97,6 +119,7 @@ class ProductSetting extends Model
     {
         return [
             'identification' => TenantIdentification::class,
+            'previous_central_prefixes' => 'array',
             'modules' => 'array',
             'google_client_secret' => 'encrypted',
             'github_client_secret' => 'encrypted',
@@ -106,7 +129,44 @@ class ProductSetting extends Model
             'reverb_app_secret' => 'encrypted',
             'reverb_port' => 'integer',
             'demo_enabled' => 'boolean',
+            'billing_mode' => BillingMode::class,
+            'workspace_price_minor' => 'integer',
+            'module_prices' => 'array',
+            'theme' => 'array',
+            'allow_workspace_theme_override' => 'boolean',
         ];
+    }
+
+    /**
+     * Get the stored identification mode, with a safe fallback.
+     */
+    public function identificationValue(): string
+    {
+        $identification = $this->getAttributes()['identification'] ?? null;
+
+        if ($identification instanceof TenantIdentification) {
+            return $identification->value;
+        }
+
+        return is_string($identification) && $identification !== ''
+            ? $identification
+            : TenantIdentification::Path->value;
+    }
+
+    /**
+     * Get the stored billing mode, with a safe fallback.
+     */
+    public function billingModeValue(): string
+    {
+        $mode = $this->getAttributes()['billing_mode'] ?? null;
+
+        if ($mode instanceof BillingMode) {
+            return $mode->value;
+        }
+
+        return is_string($mode) && $mode !== ''
+            ? $mode
+            : BillingMode::PerWorkspace->value;
     }
 
     /**

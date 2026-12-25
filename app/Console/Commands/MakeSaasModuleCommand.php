@@ -5,10 +5,11 @@ namespace App\Console\Commands;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
 
 #[Signature('make:saas-module {name : The module class name, for example Reports}')]
-#[Description('Create a starter SaaS module class')]
+#[Description('Scaffold a SaaS module class, routes, controller, migration, page, and test')]
 class MakeSaasModuleCommand extends Command
 {
     /**
@@ -25,72 +26,125 @@ class MakeSaasModuleCommand extends Command
         }
 
         $key = Str::kebab($name);
-        $class = $name.'Module';
-        $directory = app_path('Modules/'.$name);
-        $path = $directory.'/'.$class.'.php';
+        $replacements = [
+            'name' => $name,
+            'class' => $name.'Module',
+            'controller' => $name.'Controller',
+            'key' => $key,
+            'label' => Str::headline($name),
+            'table' => Str::snake(Str::pluralStudly($name)),
+        ];
 
-        if (file_exists($path)) {
-            $this->error($class.' already exists.');
+        $created = 0;
 
-            return self::FAILURE;
+        foreach ($this->targets($name, $key, $replacements['table']) as $target) {
+            $created += $this->writeUnlessExists(
+                $target['path'],
+                $this->render($target['stub'], $replacements),
+            ) ? 1 : 0;
         }
 
-        if (! is_dir($directory) && ! mkdir($directory, 0755, true) && ! is_dir($directory)) {
-            $this->error('The module directory could not be created.');
-
-            return self::FAILURE;
+        if ($created === 0) {
+            $this->warn('No new files were created. Existing files were left unchanged.');
         }
 
-        file_put_contents($path, $this->stub($name, $class, $key));
-
-        $this->info($class.' created.');
-        $this->line('Register it in App\\Modules\\ModuleRegistry::builtIn().');
-        $this->line('Add a matching key to config/product.php modules and the product settings form.');
+        $this->line('Register '.$name.'Module in App\\Modules\\ModuleRegistry::builtIn().');
+        $this->line('Add a matching '.$key.' key to config/product.php and resources/js/types/product.ts.');
+        $this->line('Tenant routes in routes/modules/'.$key.'.php are loaded from routes/tenant.php.');
         $this->line('Protect routes with middleware module:'.$key.'.');
+        $this->line('Add a BelongsToTenant model, factory, navigation entry, and isolation tests. See docs/module-blueprint.md.');
 
         return self::SUCCESS;
     }
 
     /**
-     * Build the starter module class.
+     * Scaffold destinations for the module.
+     *
+     * @return list<array{path: string, stub: string}>
      */
-    private function stub(string $name, string $class, string $key): string
+    private function targets(string $name, string $key, string $table): array
     {
-        return <<<PHP
-<?php
-
-namespace App\\Modules\\{$name};
-
-use App\\Modules\\Module;
-
-class {$class} extends Module
-{
-    public function key(): string
-    {
-        return '{$key}';
+        return [
+            [
+                'path' => app_path('Modules/'.$name.'/'.$name.'Module.php'),
+                'stub' => 'module.stub',
+            ],
+            [
+                'path' => base_path('routes/modules/'.$key.'.php'),
+                'stub' => 'routes.stub',
+            ],
+            [
+                'path' => app_path('Http/Controllers/'.$name.'/'.$name.'Controller.php'),
+                'stub' => 'controller.stub',
+            ],
+            [
+                'path' => $this->migrationPath($table),
+                'stub' => 'migration.stub',
+            ],
+            [
+                'path' => resource_path('js/pages/'.$key.'/index.tsx'),
+                'stub' => 'page.stub',
+            ],
+            [
+                'path' => base_path('tests/Feature/'.$name.'/'.$name.'ModuleTest.php'),
+                'stub' => 'test.stub',
+            ],
+        ];
     }
 
-    public function name(): string
+    /**
+     * Reuse an existing create-table migration or allocate a new timestamped path.
+     */
+    private function migrationPath(string $table): string
     {
-        return '{$name}';
+        $existing = File::glob(database_path('migrations/*_create_'.$table.'_table.php')) ?: [];
+
+        if ($existing !== []) {
+            return $existing[0];
+        }
+
+        return database_path('migrations/'.date('Y_m_d_His').'_create_'.$table.'_table.php');
     }
 
-    public function description(): string
+    /**
+     * Write a rendered stub unless the destination already exists.
+     */
+    private function writeUnlessExists(string $path, string $contents): bool
     {
-        return 'Describe this module.';
+        if (File::exists($path)) {
+            $this->warn('Skipped '.$this->relativePath($path).' because it already exists.');
+
+            return false;
+        }
+
+        File::ensureDirectoryExists(dirname($path));
+        File::put($path, $contents);
+        $this->info('Created '.$this->relativePath($path).'.');
+
+        return true;
     }
 
-    public function category(): string
+    /**
+     * Render a module stub.
+     *
+     * @param  array<string, string>  $replacements
+     */
+    private function render(string $stub, array $replacements): string
     {
-        return 'custom';
+        $contents = File::get(base_path('stubs/saas-module/'.$stub));
+
+        foreach ($replacements as $key => $value) {
+            $contents = str_replace('{{ '.$key.' }}', $value, $contents);
+        }
+
+        return $contents;
     }
 
-    public function enabledByDefault(): bool
+    /**
+     * Present a project-relative path in command output.
+     */
+    private function relativePath(string $path): string
     {
-        return false;
-    }
-}
-
-PHP;
+        return str_replace('\\', '/', Str::after($path, base_path().DIRECTORY_SEPARATOR));
     }
 }

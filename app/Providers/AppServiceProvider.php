@@ -7,10 +7,15 @@ use App\Billing\StripePaymentProvider;
 use App\Domains\Contracts\DnsRecordLookup;
 use App\Domains\PhpDnsRecordLookup;
 use App\Mail\ApplyMailSettings;
+use App\Models\Membership;
 use App\Models\Team;
 use App\Modules\ModuleManager;
 use App\Modules\ModuleRegistry;
+use App\Permissions\PermissionRegistry;
+use App\Permissions\WorkspaceAccess;
+use App\Permissions\WorkspaceRoleManager;
 use App\Product\ApplyProductSettings;
+use App\Routing\CentralPrefix;
 use App\Sms\Contracts\SmsSender;
 use App\Sms\LogSmsSender;
 use App\Tenancy\TenantContext;
@@ -29,6 +34,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 use Laravel\Cashier\Cashier;
@@ -45,6 +51,9 @@ class AppServiceProvider extends ServiceProvider
         $this->app->scoped(TenantContext::class);
         $this->app->singleton(ModuleRegistry::class);
         $this->app->singleton(ModuleManager::class);
+        $this->app->singleton(PermissionRegistry::class);
+        $this->app->singleton(WorkspaceRoleManager::class);
+        $this->app->singleton(WorkspaceAccess::class);
         $this->app->bind(PaymentProvider::class, StripePaymentProvider::class);
         $this->app->bind(DnsRecordLookup::class, PhpDnsRecordLookup::class);
         $this->app->bind(SmsSender::class, LogSmsSender::class);
@@ -63,6 +72,31 @@ class AppServiceProvider extends ServiceProvider
         $this->configureRateLimiting();
         $this->configurePlatformSettings();
         $this->configureModuleFeatures();
+        $this->configureWorkspaceRoles();
+    }
+
+    /**
+     * Seed workspace roles and keep Spatie assignments in sync with memberships.
+     */
+    protected function configureWorkspaceRoles(): void
+    {
+        Team::created(function (Team $team): void {
+            app(WorkspaceRoleManager::class)->ensureForTeam($team);
+        });
+
+        Membership::created(function (Membership $membership): void {
+            app(WorkspaceRoleManager::class)->syncMembership($membership);
+        });
+
+        Membership::updated(function (Membership $membership): void {
+            if ($membership->wasChanged('role')) {
+                app(WorkspaceRoleManager::class)->syncMembership($membership);
+            }
+        });
+
+        Membership::deleted(function (Membership $membership): void {
+            app(WorkspaceRoleManager::class)->forgetMembership($membership);
+        });
     }
 
     /**
@@ -72,6 +106,7 @@ class AppServiceProvider extends ServiceProvider
     {
         foreach (app(ModuleRegistry::class)->keys() as $key) {
             Feature::define('module:'.$key, fn (): bool => true);
+            Feature::define('workspace-module:'.$key, fn (): bool => true);
         }
     }
 
@@ -83,6 +118,10 @@ class AppServiceProvider extends ServiceProvider
         app(ApplyProductSettings::class)->apply();
         app(ApplyMailSettings::class)->apply();
         app(ApplyWebPushSettings::class)->apply();
+
+        URL::defaults([
+            'central_prefix' => app(CentralPrefix::class)->current(),
+        ]);
 
         Queue::before(function (): void {
             app(ApplyProductSettings::class)->apply();
@@ -135,6 +174,10 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('contact', function (Request $request) {
             return Limit::perMinute(5)->by($request->ip());
         });
+
+        RateLimiter::for('billing-invoices', function (Request $request) {
+            return Limit::perMinute(5)->by((string) $request->user()?->id);
+        });
     }
 
     /**
@@ -157,6 +200,8 @@ class AppServiceProvider extends ServiceProvider
             $tenantId = Context::get('tenant_id') ?? ($event->job->payload()['tenant_id'] ?? null);
 
             if (! is_numeric($tenantId)) {
+                setPermissionsTeamId(null);
+
                 return;
             }
 
@@ -164,15 +209,20 @@ class AppServiceProvider extends ServiceProvider
 
             if ($team !== null) {
                 $context->set($team);
+                setPermissionsTeamId($team->id);
+            } else {
+                setPermissionsTeamId(null);
             }
         });
 
         Queue::after(function (JobProcessed $event): void {
             app(TenantContext::class)->pop();
+            setPermissionsTeamId(app(TenantContext::class)->id());
         });
 
         Queue::failing(function (JobFailed $event): void {
             app(TenantContext::class)->pop();
+            setPermissionsTeamId(app(TenantContext::class)->id());
         });
     }
 

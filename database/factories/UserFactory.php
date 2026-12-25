@@ -70,6 +70,26 @@ class UserFactory extends Factory
     }
 
     /**
+     * Indicate that the user has no workspace membership.
+     */
+    public function withoutTeam(): static
+    {
+        return $this->afterCreating(function (User $user): void {
+            $team = $user->personalTeam();
+
+            $user->forceFill(['current_team_id' => null])->save();
+
+            if ($team !== null) {
+                $user->teams()->detach($team->id);
+                $team->forceDelete();
+            }
+
+            $user->unsetRelation('currentTeam');
+            $user->unsetRelation('teams');
+        });
+    }
+
+    /**
      * Indicate that the model's email address should be unverified.
      */
     public function unverified(): static

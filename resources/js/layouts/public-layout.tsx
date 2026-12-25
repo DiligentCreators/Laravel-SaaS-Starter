@@ -24,6 +24,7 @@ import { overview as platformIndex } from '@/routes/platform';
 
 type PublicLayoutProps = {
     children: React.ReactNode;
+    compact?: boolean;
 };
 
 const navItems = [
@@ -33,14 +34,20 @@ const navItems = [
     { title: 'Contact', href: contact() },
 ];
 
-export default function PublicLayout({ children }: PublicLayoutProps) {
+export default function PublicLayout({
+    children,
+    compact = false,
+}: PublicLayoutProps) {
     const { auth, currentTeam, isPlatformAdmin, name, product } =
         usePage().props;
     const dashboardUrl = currentTeam ? dashboard(currentTeam.slug) : '/';
     const [menuOpen, setMenuOpen] = useState(false);
 
     return (
-        <div className="flex min-h-svh flex-col bg-background text-foreground">
+        <div
+            data-shell="public"
+            className="flex min-h-svh flex-col bg-background text-foreground"
+        >
             <header className="border-b">
                 <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-3">
                     <Link
@@ -52,7 +59,11 @@ export default function PublicLayout({ children }: PublicLayoutProps) {
                     </Link>
 
                     <nav
-                        className="hidden items-center gap-5 text-sm md:flex"
+                        className={
+                            compact
+                                ? 'hidden'
+                                : 'hidden items-center gap-5 text-sm md:flex'
+                        }
                         aria-label="Public"
                     >
                         {navItems.map((item) => (
@@ -180,7 +191,9 @@ export default function PublicLayout({ children }: PublicLayoutProps) {
                 </div>
             </header>
 
-            <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 py-10">
+            <main
+                className={`mx-auto flex w-full flex-1 flex-col px-4 py-10 ${compact ? 'max-w-3xl' : 'max-w-6xl'}`}
+            >
                 {children}
             </main>
 

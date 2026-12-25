@@ -3,32 +3,38 @@
 namespace App\Http\Controllers\Teams;
 
 use App\Actions\Teams\CreateTeam;
-use App\Enums\TeamRole;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Teams\DeleteTeamRequest;
 use App\Http\Requests\Teams\SaveTeamRequest;
-use App\Models\Membership;
 use App\Models\Team;
 use App\Models\User;
+use App\Routing\TenantUrl;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
-use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response;
 
 class TeamController extends Controller
 {
     /**
      * Display a listing of the user's teams.
      */
-    public function index(Request $request): Response
+    public function index(Request $request): RedirectResponse
     {
         $user = $request->user();
+        $team = $user?->currentTeam;
 
-        return Inertia::render('teams/index', [
-            'teams' => $user->toUserTeams(includeCurrent: true),
-        ]);
+        if ($team !== null) {
+            return to_route('team.show', ['current_team' => $team->slug]);
+        }
+
+        if ($user?->isPlatformAdmin()) {
+            return to_route('platform.overview');
+        }
+
+        return to_route('dashboard');
     }
 
     /**
@@ -42,53 +48,17 @@ class TeamController extends Controller
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Team created.')]);
 
-        return to_route('teams.edit', ['team' => $team->slug]);
+        return to_route('team.show', ['current_team' => $team->slug]);
     }
 
     /**
-     * Show the team edit page.
+     * Redirect legacy team management into the workspace Team & Staff page.
      */
-    public function edit(Request $request, Team $team): Response
+    public function edit(Request $request, Team $team): RedirectResponse
     {
         Gate::authorize('view', $team);
 
-        $user = $request->user();
-
-        return Inertia::render('teams/edit', [
-            'team' => [
-                'id' => $team->id,
-                'name' => $team->name,
-                'slug' => $team->slug,
-                'isPersonal' => $team->is_personal,
-            ],
-            'members' => $team->members()->get()->map(function (User $member) {
-                /** @var Membership $membership */
-                $membership = $member->getRelation('pivot');
-
-                return [
-                    'id' => $member->id,
-                    'name' => $member->name,
-                    'email' => $member->email,
-                    'avatar' => $member->avatar ?? null,
-                    'role' => $membership->role->value,
-                    'role_label' => $membership->role->label(),
-                    'status' => $membership->status->value,
-                    'status_label' => $membership->status->label(),
-                ];
-            }),
-            'invitations' => $team->invitations()
-                ->whereNull('accepted_at')
-                ->get()
-                ->map(fn ($invitation) => [
-                    'code' => $invitation->code,
-                    'email' => $invitation->email,
-                    'role' => $invitation->role->value,
-                    'role_label' => $invitation->role->label(),
-                    'created_at' => $invitation->created_at->toISOString(),
-                ]),
-            'permissions' => $user->toTeamPermissions($team),
-            'availableRoles' => TeamRole::assignable(),
-        ]);
+        return to_route('team.show', ['current_team' => $team->slug]);
     }
 
     /**
@@ -108,19 +78,63 @@ class TeamController extends Controller
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Team updated.')]);
 
-        return to_route('teams.edit', ['team' => $team->slug]);
+        return to_route('team.show', ['current_team' => $team->slug]);
     }
 
     /**
      * Switch the user's current team.
      */
-    public function switch(Request $request, Team $team): RedirectResponse
+    public function switch(Request $request, Team $team): Response
     {
-        abort_unless($request->user()->belongsToTeam($team), 403);
+        $user = $request->user();
 
-        $request->user()->switchTeam($team);
+        abort_unless($user !== null && $user->belongsToTeam($team), 403);
 
-        return back();
+        $user->switchTeam($team);
+
+        $targetUrl = app(TenantUrl::class)->dashboard($team);
+
+        if ($request->header('X-Inertia') && ! $this->isSameOrigin($request, $targetUrl)) {
+            return Inertia::location($targetUrl);
+        }
+
+        return redirect()->to($targetUrl);
+    }
+
+    /**
+     * Determine whether the target URL shares the current request origin.
+     */
+    private function isSameOrigin(Request $request, string $url): bool
+    {
+        $parts = parse_url($url);
+
+        if ($parts === false) {
+            return false;
+        }
+
+        if (! isset($parts['host'])) {
+            return true;
+        }
+
+        $scheme = strtolower((string) ($parts['scheme'] ?? $request->getScheme()));
+        $host = strtolower((string) $parts['host']);
+        $port = $this->effectivePort($scheme, $parts['port'] ?? null);
+
+        return $scheme === strtolower($request->getScheme())
+            && $host === strtolower($request->getHost())
+            && $port === $this->effectivePort(strtolower($request->getScheme()), $request->getPort());
+    }
+
+    /**
+     * Normalize a URL port, including scheme defaults.
+     */
+    private function effectivePort(string $scheme, int|string|null $port): int
+    {
+        if (is_numeric($port)) {
+            return (int) $port;
+        }
+
+        return $scheme === 'https' ? 443 : 80;
     }
 
     /**

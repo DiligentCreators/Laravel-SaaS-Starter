@@ -1,0 +1,13 @@
+---
+description: Pest coverage, isolation tests, and required local checks
+globs: tests/**/*.php
+alwaysApply: false
+---
+
+# Testing
+
+- Prefer Pest feature tests and factories. Create tests with `php artisan make:test --pest`.
+- Cover the changed behavior and its failure modes: auth, permission, module disabled (`404`), validation, and tenant isolation.
+- Cross-tenant record access should return `404` when existence must stay hidden.
+- Run `php artisan test --compact` for the affected tests. Before finishing a behavior change, also run `npx tsc --noEmit`, `vendor/bin/pint --test`, `vendor/bin/phpstan analyse`, and `npm run check`.
+- Read the `testing-best-practices` skill before writing tests.
