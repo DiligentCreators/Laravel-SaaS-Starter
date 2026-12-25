@@ -16,7 +16,7 @@ class AuditLogController extends Controller
      */
     public function index(Request $request, Team $current_team): Response
     {
-        abort_unless($request->user()->ownsTeam($current_team), 403);
+        abort_unless($request->user()->hasWorkspacePermission($current_team, 'audit.view'), 403);
 
         $logs = AuditLog::query()
             ->with('user')

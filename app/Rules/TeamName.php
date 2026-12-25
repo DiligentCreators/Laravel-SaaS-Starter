@@ -2,10 +2,12 @@
 
 namespace App\Rules;
 
+use App\Routing\ReservedSlugs;
 use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Routing\Route as RouteElement;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Str;
 use Illuminate\Translation\PotentiallyTranslatedString;
 
 class TeamName implements ValidationRule
@@ -20,6 +22,14 @@ class TeamName implements ValidationRule
         $name = strtolower(trim($value));
 
         if (in_array($name, $this->reservedNames(), true)) {
+            $fail(__('This team name is reserved and cannot be used.'));
+
+            return;
+        }
+
+        $slug = Str::slug($name);
+
+        if ($slug !== '' && app(ReservedSlugs::class)->isReservedForTenant($slug)) {
             $fail(__('This team name is reserved and cannot be used.'));
         }
     }

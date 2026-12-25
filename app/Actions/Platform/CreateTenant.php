@@ -10,6 +10,7 @@ use App\Models\Plan;
 use App\Models\Team;
 use App\Models\User;
 use App\Notifications\Teams\TenantOwnerWelcome;
+use App\Routing\ReservedSlugs;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -45,7 +46,15 @@ class CreateTenant
             ];
 
             if (filled($data['slug'] ?? null)) {
-                $attributes['slug'] = $data['slug'];
+                $slug = strtolower((string) $data['slug']);
+
+                if (app(ReservedSlugs::class)->isReservedForTenant($slug)) {
+                    throw ValidationException::withMessages([
+                        'slug' => __('This slug is reserved and cannot be used.'),
+                    ]);
+                }
+
+                $attributes['slug'] = $slug;
             }
 
             $team = Team::create($attributes);

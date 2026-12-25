@@ -5,6 +5,8 @@ namespace App\Models;
 use App\Concerns\GeneratesUniqueTeamSlugs;
 use App\Enums\TeamRole;
 use App\Enums\TenantStatus;
+use App\Enums\ThemeMode;
+use App\Routing\ReservedSlugs;
 use Database\Factories\TeamFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -28,6 +30,8 @@ use Laravel\Cashier\Billable;
  * @property int|null $plan_id
  * @property string $timezone
  * @property string $locale
+ * @property ThemeMode $theme_mode
+ * @property array<string, mixed>|null $theme
  * @property-read Plan|null $plan
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
@@ -56,6 +60,7 @@ class Team extends Model
         'timezone' => 'UTC',
         'locale' => 'en',
         'is_demo' => false,
+        'theme_mode' => 'inherit',
     ];
 
     /**
@@ -68,11 +73,13 @@ class Team extends Model
         static::creating(function (Team $team) {
             if (empty($team->slug)) {
                 $team->slug = static::generateUniqueTeamSlug($team->name);
+            } elseif (app(ReservedSlugs::class)->isReservedForTenant((string) $team->slug)) {
+                $team->slug = static::generateUniqueTeamSlug($team->slug);
             }
         });
 
         static::updating(function (Team $team) {
-            if ($team->isDirty('name')) {
+            if ($team->isDirty('name') && ! $team->isDirty('slug')) {
                 $team->slug = static::generateUniqueTeamSlug($team->name, $team->id);
             }
         });
@@ -180,6 +187,8 @@ class Team extends Model
             'is_personal' => 'boolean',
             'is_demo' => 'boolean',
             'status' => TenantStatus::class,
+            'theme_mode' => ThemeMode::class,
+            'theme' => 'array',
         ];
     }
 

@@ -1,5 +1,5 @@
-import { router, usePage } from '@inertiajs/react';
-import { Check, ChevronsUpDown, Plus, Users } from 'lucide-react';
+import { Link, router, usePage } from '@inertiajs/react';
+import { Check, ChevronsUpDown, Plus, Shield, Users } from 'lucide-react';
 import CreateTeamModal from '@/components/create-team-modal';
 import { Button } from '@/components/ui/button';
 import {
@@ -11,6 +11,7 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { useIsMobile } from '@/hooks/use-mobile';
+import { overview } from '@/routes/platform';
 import { switchMethod } from '@/routes/teams';
 import type { Team } from '@/types';
 
@@ -23,32 +24,11 @@ export function TeamSwitcher({ inHeader = false }: TeamSwitcherProps) {
     const isMobile = useIsMobile();
     const currentTeam = page.props.currentTeam;
     const teams = page.props.teams ?? [];
+    const isPlatformAdmin = page.props.isPlatformAdmin ?? false;
+    const impersonating = page.props.impersonating ?? false;
 
     const switchTeam = (team: Team) => {
-        const previousTeamSlug = currentTeam?.slug;
-
-        router.visit(switchMethod(team.slug), {
-            onFinish: () => {
-                if (!previousTeamSlug || typeof window === 'undefined') {
-                    router.reload();
-
-                    return;
-                }
-
-                const currentUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`;
-                const segment = `/${previousTeamSlug}`;
-
-                if (currentUrl.includes(segment)) {
-                    router.visit(currentUrl.replace(segment, `/${team.slug}`), {
-                        replace: true,
-                    });
-
-                    return;
-                }
-
-                router.reload();
-            },
-        });
+        router.post(switchMethod.url(team.slug));
     };
 
     return (
@@ -84,7 +64,10 @@ export function TeamSwitcher({ inHeader = false }: TeamSwitcherProps) {
                                     : 'truncate font-semibold'
                             }
                         >
-                            {currentTeam?.name ?? 'Select team'}
+                            {currentTeam?.name ?? 'Select workspace'}
+                        </span>
+                        <span className="truncate text-xs text-muted-foreground">
+                            {currentTeam?.roleLabel ?? currentTeam?.role ?? ''}
                         </span>
                     </div>
                     <ChevronsUpDown
@@ -107,7 +90,7 @@ export function TeamSwitcher({ inHeader = false }: TeamSwitcherProps) {
                 sideOffset={inHeader ? undefined : 4}
             >
                 <DropdownMenuLabel className="text-xs text-muted-foreground">
-                    Teams
+                    Workspaces
                 </DropdownMenuLabel>
                 {teams.map((team) => (
                     <DropdownMenuItem
@@ -120,7 +103,20 @@ export function TeamSwitcher({ inHeader = false }: TeamSwitcherProps) {
                         }
                         onSelect={() => switchTeam(team)}
                     >
-                        {team.name}
+                        <span
+                            className="flex size-6 items-center justify-center rounded-md text-[10px] font-semibold text-white"
+                            style={{
+                                backgroundColor: team.accentColor ?? '#4F46E5',
+                            }}
+                        >
+                            {team.name.slice(0, 2).toUpperCase()}
+                        </span>
+                        <span className="grid">
+                            <span>{team.name}</span>
+                            <span className="text-xs text-muted-foreground">
+                                {team.roleLabel ?? team.role}
+                            </span>
+                        </span>
                         {currentTeam?.id === team.id && (
                             <Check
                                 className={
@@ -132,21 +128,40 @@ export function TeamSwitcher({ inHeader = false }: TeamSwitcherProps) {
                         )}
                     </DropdownMenuItem>
                 ))}
-                <DropdownMenuSeparator />
-                <CreateTeamModal>
-                    <DropdownMenuItem
-                        data-test="team-switcher-new-team"
-                        className={
-                            inHeader
-                                ? 'cursor-pointer gap-2'
-                                : 'cursor-pointer gap-2 p-2'
-                        }
-                        onSelect={(event) => event.preventDefault()}
-                    >
-                        <Plus className={inHeader ? 'size-4' : 'h-4 w-4'} />
-                        <span className="text-muted-foreground">New team</span>
-                    </DropdownMenuItem>
-                </CreateTeamModal>
+                {!impersonating ? (
+                    <>
+                        <DropdownMenuSeparator />
+                        <CreateTeamModal>
+                            <DropdownMenuItem
+                                data-test="team-switcher-new-team"
+                                className={
+                                    inHeader
+                                        ? 'cursor-pointer gap-2'
+                                        : 'cursor-pointer gap-2 p-2'
+                                }
+                                onSelect={(event) => event.preventDefault()}
+                            >
+                                <Plus
+                                    className={inHeader ? 'size-4' : 'h-4 w-4'}
+                                />
+                                <span className="text-muted-foreground">
+                                    Create workspace
+                                </span>
+                            </DropdownMenuItem>
+                        </CreateTeamModal>
+                    </>
+                ) : null}
+                {isPlatformAdmin && !impersonating ? (
+                    <>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem asChild>
+                            <Link href={overview()} className="gap-2">
+                                <Shield className="size-4" />
+                                Go to Central Admin
+                            </Link>
+                        </DropdownMenuItem>
+                    </>
+                ) : null}
             </DropdownMenuContent>
         </DropdownMenu>
     );

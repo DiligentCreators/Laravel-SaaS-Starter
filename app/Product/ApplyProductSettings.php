@@ -34,15 +34,28 @@ class ApplyProductSettings
     {
         $modules = $this->productSettings->normalizedModules($settings->modules);
 
+        $identification = $settings->identificationValue();
+        $centralDomain = strtolower($settings->central_domain);
+
         config([
             'product.name' => $settings->product_name,
-            'product.identification' => $settings->identification->value,
-            'product.central_domain' => $settings->central_domain,
+            'product.identification' => $identification,
+            'product.central_domain' => $centralDomain,
+            'product.central_prefix' => $settings->central_prefix ?: 'platform',
+            'product.previous_central_prefixes' => $settings->previous_central_prefixes ?? [],
             'product.domains.verification_prefix' => $settings->domain_verification_prefix,
             'product.modules' => $modules,
             'product.support.address' => $settings->support_address,
+            'product.billing_mode' => $settings->billingModeValue(),
+            'product.workspace_price_minor' => (int) ($settings->workspace_price_minor ?? 0),
+            'product.module_prices' => $settings->module_prices ?? [],
+            'product.billing_currency' => $settings->billing_currency ?: ($settings->cashier_currency ?: 'usd'),
             'app.name' => $settings->product_name,
         ]);
+
+        if ($identification === 'subdomain' && $centralDomain !== '') {
+            config(['session.domain' => '.'.$centralDomain]);
+        }
     }
 
     /**

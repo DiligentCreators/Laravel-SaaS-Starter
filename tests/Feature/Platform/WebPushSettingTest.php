@@ -14,13 +14,15 @@ test('platform admins can view web push settings', function () {
 
     $this
         ->actingAs($admin)
+        ->followingRedirects()
         ->get(route('platform.web-push.edit'))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->component('platform/web-push/edit')
-            ->has('settings')
-            ->missing('settings.vapid_private_key')
-            ->has('settings.vapid_private_key_configured'));
+            ->component('platform/settings/index')
+            ->where('tab', 'push')
+            ->has('push.settings')
+            ->missing('push.settings.vapid_private_key')
+            ->has('push.settings.vapid_private_key_configured'));
 });
 
 test('regular users cannot view web push settings', function () {
@@ -29,7 +31,7 @@ test('regular users cannot view web push settings', function () {
     $this
         ->actingAs($user)
         ->get(route('platform.web-push.edit'))
-        ->assertForbidden();
+        ->assertNotFound();
 });
 
 test('guests are redirected to login from web push settings', function () {
@@ -79,7 +81,7 @@ test('regular users cannot update web push settings', function () {
             'enabled' => '1',
             'vapid_subject' => 'mailto:ops@example.com',
         ])
-        ->assertForbidden();
+        ->assertNotFound();
 });
 
 test('blank vapid private key keeps the saved secret', function () {
@@ -152,12 +154,13 @@ test('platform admins can generate vapid keys without exposing the private key',
 
     $this
         ->actingAs($admin)
+        ->followingRedirects()
         ->get(route('platform.web-push.edit'))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->where('settings.vapid_public_key', $settings->vapid_public_key)
-            ->where('settings.vapid_private_key_configured', true)
-            ->missing('settings.vapid_private_key'));
+            ->where('push.settings.vapid_public_key', $settings->vapid_public_key)
+            ->where('push.settings.vapid_private_key_configured', true)
+            ->missing('push.settings.vapid_private_key'));
 
     $this->assertDatabaseHas('audit_logs', [
         'user_id' => $admin->id,
@@ -171,7 +174,7 @@ test('regular users cannot generate vapid keys', function () {
     $this
         ->actingAs($user)
         ->post(route('platform.web-push.keys'))
-        ->assertForbidden();
+        ->assertNotFound();
 });
 
 test('saved web push settings are applied to runtime config', function () {
@@ -258,7 +261,7 @@ test('regular users cannot send a test push', function () {
     $this
         ->actingAs($user)
         ->post(route('platform.web-push.test'))
-        ->assertForbidden();
+        ->assertNotFound();
 });
 
 test('inertia shares only the public web push state', function () {

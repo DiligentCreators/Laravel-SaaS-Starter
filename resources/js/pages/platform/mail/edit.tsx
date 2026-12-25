@@ -28,31 +28,44 @@ type Settings = {
     mailgun_region: string;
     mailgun_username: string | null;
     mailgun_secret_configured: boolean;
+    ses_key_configured: boolean;
+    ses_secret_configured: boolean;
+    ses_region: string;
 };
 
 type Props = {
     settings: Settings;
     mailers: Option[];
     deliveries: Option[];
+    embedded?: boolean;
 };
 
 export default function PlatformMailEdit({
     settings,
     mailers,
     deliveries,
+    embedded = false,
 }: Props) {
     const { auth } = usePage().props;
     const [mailer, setMailer] = useState(settings.mailer);
 
     return (
         <>
-            <Head title="Mail settings" />
+            {embedded ? null : <Head title="Mail settings" />}
 
-            <div className="flex h-full flex-1 flex-col gap-6 p-4">
-                <Heading
-                    title="Mail settings"
-                    description="Choose Postmark, Mailgun, SMTP, or log delivery, then decide whether mail is queued or sent on request"
-                />
+            <div
+                className={
+                    embedded
+                        ? 'flex flex-col gap-6'
+                        : 'flex h-full flex-1 flex-col gap-6 p-4'
+                }
+            >
+                {embedded ? null : (
+                    <Heading
+                        title="Mail settings"
+                        description="Choose Postmark, Mailgun, Amazon SES, SMTP, or log delivery, then decide whether mail is queued or sent on request"
+                    />
+                )}
 
                 <Form
                     {...update.form()}
@@ -63,7 +76,7 @@ export default function PlatformMailEdit({
                             <section className="flex flex-col gap-4">
                                 <Heading
                                     title="Driver and delivery"
-                                    description="Choose log, SMTP, Postmark, or Mailgun, then queue or send on request"
+                                    description="Choose log, SMTP, Postmark, Mailgun, or Amazon SES, then queue or send on request"
                                 />
                                 <div className="grid gap-2">
                                     <Label htmlFor="mailer">Mail driver</Label>
@@ -272,6 +285,63 @@ export default function PlatformMailEdit({
                                             message={
                                                 errors.postmark_message_stream
                                             }
+                                        />
+                                    </div>
+                                </section>
+                            )}
+
+                            {mailer === 'ses' && (
+                                <section className="flex flex-col gap-4">
+                                    <Heading
+                                        title="Amazon SES"
+                                        description="Access key ID, secret access key, and region"
+                                    />
+                                    <div className="grid gap-2">
+                                        <Label htmlFor="ses_key">
+                                            Access key ID
+                                        </Label>
+                                        <Input
+                                            id="ses_key"
+                                            name="ses_key"
+                                            type="password"
+                                            placeholder={
+                                                settings.ses_key_configured
+                                                    ? 'Leave blank to keep the saved access key'
+                                                    : 'Amazon SES access key ID'
+                                            }
+                                        />
+                                        <InputError message={errors.ses_key} />
+                                    </div>
+                                    <div className="grid gap-2">
+                                        <Label htmlFor="ses_secret">
+                                            Secret access key
+                                        </Label>
+                                        <Input
+                                            id="ses_secret"
+                                            name="ses_secret"
+                                            type="password"
+                                            placeholder={
+                                                settings.ses_secret_configured
+                                                    ? 'Leave blank to keep the saved secret'
+                                                    : 'Amazon SES secret access key'
+                                            }
+                                        />
+                                        <InputError
+                                            message={errors.ses_secret}
+                                        />
+                                    </div>
+                                    <div className="grid gap-2">
+                                        <Label htmlFor="ses_region">
+                                            Region
+                                        </Label>
+                                        <Input
+                                            id="ses_region"
+                                            name="ses_region"
+                                            defaultValue={settings.ses_region}
+                                            placeholder="us-east-1"
+                                        />
+                                        <InputError
+                                            message={errors.ses_region}
                                         />
                                     </div>
                                 </section>

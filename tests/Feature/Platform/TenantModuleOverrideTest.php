@@ -51,7 +51,7 @@ test('regular users cannot update tenant module overrides', function () {
         ->put(route('platform.tenants.modules', $team), [
             'modules' => ['billing' => false],
         ])
-        ->assertForbidden();
+        ->assertNotFound();
 });
 
 test('guests are redirected to login from tenant module overrides', function () {
@@ -110,16 +110,21 @@ test('tenant module override changes are audited', function () {
     ]);
 });
 
-test('tenant users cannot change module entitlements from the tenant app', function () {
+test('tenant users cannot change central module entitlements from the tenant app', function () {
     $user = User::factory()->create();
     $team = $user->currentTeam;
+
+    $payload = collect(app(ModuleManager::class)->workspaceModuleState($team))
+        ->mapWithKeys(fn (array $module) => [$module['key'] => $module['key'] === 'billing' ? false : $module['enabled']])
+        ->all();
 
     $this
         ->actingAs($user)
         ->put('/'.$team->slug.'/modules', [
-            'modules' => ['billing' => false],
+            'modules' => $payload,
         ])
-        ->assertNotFound();
+        ->assertRedirect(route('workspace-modules.edit', $team));
 
-    expect(app(ModuleManager::class)->enabledFor($team, 'billing'))->toBeTrue();
+    expect(app(ModuleManager::class)->enabledFor($team, 'billing'))->toBeFalse()
+        ->and(app(ModuleManager::class)->allowedByCentral($team, 'billing'))->toBeTrue();
 });

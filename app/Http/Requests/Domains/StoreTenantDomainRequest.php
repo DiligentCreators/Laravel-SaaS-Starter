@@ -17,7 +17,7 @@ class StoreTenantDomainRequest extends FormRequest
     {
         $team = $this->route('current_team');
 
-        return $team instanceof Team && $this->user()?->ownsTeam($team) === true;
+        return $team instanceof Team && $this->user()?->hasWorkspacePermission($team, 'domains.create') === true;
     }
 
     /**

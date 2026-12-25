@@ -46,13 +46,15 @@ The `module:` middleware rejects a globally disabled module immediately. After a
 php artisan make:saas-module Reports
 ```
 
-The command creates `app/Modules/Reports/ReportsModule.php` and prints the registration steps. Then:
+The command scaffolds the module class, tenant routes file, controller, migration stub, React page, and Pest test. It never overwrites existing files. Follow [module-blueprint.md](module-blueprint.md) for registration, permissions, navigation, email origin, theme compatibility, and tenant isolation tests.
+
+Then:
 
 1. Add `ReportsModule::class` to `ModuleRegistry::builtIn()`.
-2. Add a `reports` key to `config/product.php`.
-3. Protect routes with `middleware('module:reports')`.
-4. Hide navigation when `product.modules.reports` is false.
-5. Add Pest coverage for the enabled and disabled states.
+2. Add a `reports` key to `config/product.php` and `resources/js/types/product.ts`.
+3. Keep routes in `routes/modules/reports.php` behind `middleware('module:reports')`.
+4. Hide navigation when `product.modules.reports` is false or the user cannot `reports.view`.
+5. Add Pest coverage for the enabled, disabled, permission, and isolation states.
 
 Do not leave a second source of truth. The registry, config key, middleware, and navigation must use the same module key.
 

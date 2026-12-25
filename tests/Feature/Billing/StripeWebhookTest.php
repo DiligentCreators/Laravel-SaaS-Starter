@@ -168,9 +168,10 @@ test('product settings never return the stripe webhook secret', function () {
 
     $this
         ->actingAs($admin)
+        ->followingRedirects()
         ->get(route('platform.product.edit'))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->missing('settings.stripe_webhook_secret')
-            ->where('settings.stripe_webhook_secret_configured', true));
+            ->missing('product.settings.stripe_webhook_secret')
+            ->where('product.settings.stripe_webhook_secret_configured', true));
 });

@@ -1,0 +1,8 @@
+<?php
+
+use App\Http\Controllers\{{ name }}\{{ controller }};
+use Illuminate\Support\Facades\Route;
+
+Route::middleware('module:{{ key }}')->group(function () {
+    Route::get('{{ key }}', [{{ controller }}::class, 'index'])->name('{{ key }}.index');
+});

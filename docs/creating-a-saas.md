@@ -45,7 +45,7 @@ Turn these on from `/platform/product` only when required:
 - SMS
 - Realtime
 
-A disabled optional module stays in the codebase and can be enabled later without rebuilding the foundation. After a module is enabled globally, Central can still turn it off for one tenant. See [modules.md](modules.md). To add a product module, run `php artisan make:saas-module {Name}` and follow the printed registration steps.
+A disabled optional module stays in the codebase and can be enabled later without rebuilding the foundation. After a module is enabled globally, Central can still turn it off for one tenant. See [modules.md](modules.md) and [module-blueprint.md](module-blueprint.md). To add a product module, run `php artisan make:saas-module {Name}` and complete the printed registration steps. Agent prompt templates live in [prompts/](prompts/).
 
 ## 4. Configure integrations
 

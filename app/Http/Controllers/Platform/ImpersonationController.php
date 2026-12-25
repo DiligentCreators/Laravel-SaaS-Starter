@@ -6,6 +6,7 @@ use App\Audit\AuditLogger;
 use App\Http\Controllers\Controller;
 use App\Models\Team;
 use App\Models\User;
+use App\Routing\TenantUrl;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -40,7 +41,7 @@ class ImpersonationController extends Controller
 
         $user->switchTeam($team);
 
-        return to_route('dashboard', $team);
+        return redirect()->to(app(TenantUrl::class)->dashboard($team));
     }
 
     /**

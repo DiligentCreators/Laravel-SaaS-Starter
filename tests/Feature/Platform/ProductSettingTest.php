@@ -12,15 +12,17 @@ test('platform admins can view product settings', function () {
 
     $this
         ->actingAs($admin)
+        ->followingRedirects()
         ->get(route('platform.product.edit'))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->component('platform/product/edit')
-            ->has('settings')
-            ->has('modules')
-            ->missing('settings.stripe_secret')
-            ->missing('settings.google_client_secret')
-            ->missing('settings.reverb_app_secret'));
+            ->component('platform/settings/index')
+            ->where('tab', 'general')
+            ->has('product.settings')
+            ->has('product.modules')
+            ->missing('product.settings.stripe_secret')
+            ->missing('product.settings.google_client_secret')
+            ->missing('product.settings.reverb_app_secret'));
 });
 
 test('regular users cannot view product settings', function () {
@@ -29,7 +31,7 @@ test('regular users cannot view product settings', function () {
     $this
         ->actingAs($user)
         ->get(route('platform.product.edit'))
-        ->assertForbidden();
+        ->assertNotFound();
 });
 
 test('guests are redirected to login from product settings', function () {
@@ -67,7 +69,7 @@ test('platform admins can enable support and socialite from the ui', function ()
             'cashier_currency' => 'usd',
             'demo_enabled' => '0',
         ])
-        ->assertRedirect(route('platform.product.edit'));
+        ->assertRedirect(route('platform.settings', ['tab' => 'general']));
 
     $settings = ProductSetting::query()->first();
 
@@ -117,7 +119,7 @@ test('product settings keep the platform module enabled', function () {
             'cashier_currency' => 'usd',
             'demo_enabled' => '0',
         ])
-        ->assertRedirect(route('platform.product.edit'));
+        ->assertRedirect(route('platform.settings', ['tab' => 'general']));
 
     expect(ProductSetting::query()->first()?->modules['platform'])->toBeTrue()
         ->and(Product::moduleEnabled('platform'))->toBeTrue();
@@ -130,7 +132,7 @@ test('product settings require a product name and identification mode', function
         ->actingAs($admin)
         ->from(route('platform.product.edit'))
         ->put(route('platform.product.update'), [])
-        ->assertRedirect(route('platform.product.edit'))
+        ->assertRedirect(route('platform.settings', ['tab' => 'general']))
         ->assertSessionHasErrors([
             'product_name' => 'Enter the product name.',
             'identification' => 'Choose a tenant identification mode.',
@@ -170,7 +172,7 @@ test('invalid tenant identification is rejected', function () {
             'cashier_currency' => 'usd',
             'demo_enabled' => '0',
         ])
-        ->assertRedirect(route('platform.product.edit'))
+        ->assertRedirect(route('platform.settings', ['tab' => 'general']))
         ->assertSessionHasErrors([
             'identification' => 'Choose a supported tenant identification mode.',
         ]);
@@ -213,7 +215,7 @@ test('blank stripe secrets keep the saved values', function () {
             'cashier_currency' => 'usd',
             'demo_enabled' => '0',
         ])
-        ->assertRedirect(route('platform.product.edit'));
+        ->assertRedirect(route('platform.settings', ['tab' => 'general']));
 
     $settings = ProductSetting::query()->first();
 
@@ -281,7 +283,7 @@ test('enabling support through product settings opens the support page', functio
             'cashier_currency' => 'usd',
             'demo_enabled' => '0',
         ])
-        ->assertRedirect(route('platform.product.edit'));
+        ->assertRedirect(route('platform.settings', ['tab' => 'general']));
 
     $this
         ->actingAs($admin)

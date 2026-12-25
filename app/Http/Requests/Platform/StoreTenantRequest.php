@@ -3,8 +3,8 @@
 namespace App\Http\Requests\Platform;
 
 use App\Concerns\PasswordValidationRules;
-use App\Models\Team;
 use App\Models\User;
+use App\Rules\ValidTenantSlug;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -46,7 +46,7 @@ class StoreTenantRequest extends FormRequest
 
         return [
             'name' => ['required', 'string', 'max:255'],
-            'slug' => ['nullable', 'string', 'max:255', 'alpha_dash', Rule::unique(Team::class, 'slug')],
+            'slug' => ['nullable', 'string', 'max:255', new ValidTenantSlug],
             'owner_mode' => ['required', 'string', Rule::in(['new', 'existing'])],
             'owner_name' => [$creatingOwner ? 'required' : 'nullable', 'string', 'max:255'],
             'owner_email' => [

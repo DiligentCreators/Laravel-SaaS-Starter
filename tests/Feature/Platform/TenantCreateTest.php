@@ -217,7 +217,7 @@ test('tenant users cannot create tenants', function () {
     $this
         ->actingAs($user)
         ->get(route('platform.tenants.create'))
-        ->assertForbidden();
+        ->assertNotFound();
 
     $this
         ->actingAs($user)
@@ -227,7 +227,7 @@ test('tenant users cannot create tenants', function () {
             'owner_email' => $user->email,
             'send_welcome' => '0',
         ])
-        ->assertForbidden();
+        ->assertNotFound();
 });
 
 test('guests are redirected to login from tenant creation', function () {

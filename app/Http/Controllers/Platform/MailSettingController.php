@@ -3,8 +3,6 @@
 namespace App\Http\Controllers\Platform;
 
 use App\Audit\AuditLogger;
-use App\Enums\MailDelivery as MailDeliveryMode;
-use App\Enums\MailDriver;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Platform\SendTestMailRequest;
 use App\Http\Requests\Platform\UpdateMailSettingRequest;
@@ -14,7 +12,6 @@ use App\Mail\TestMail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Mail;
 use Inertia\Inertia;
-use Inertia\Response;
 use Throwable;
 
 class MailSettingController extends Controller
@@ -28,19 +25,9 @@ class MailSettingController extends Controller
     /**
      * Show the platform mail settings form.
      */
-    public function edit(): Response
+    public function edit(): RedirectResponse
     {
-        return Inertia::render('platform/mail/edit', [
-            'settings' => $this->mailSettings->formState(),
-            'mailers' => collect(MailDriver::cases())->map(fn (MailDriver $driver) => [
-                'value' => $driver->value,
-                'label' => $driver->label(),
-            ])->values(),
-            'deliveries' => collect(MailDeliveryMode::cases())->map(fn (MailDeliveryMode $delivery) => [
-                'value' => $delivery->value,
-                'label' => $delivery->label(),
-            ])->values(),
-        ]);
+        return to_route('platform.settings', ['tab' => 'mail']);
     }
 
     /**
@@ -64,6 +51,9 @@ class MailSettingController extends Controller
             'mailgun_region',
             'mailgun_username',
             'mailgun_secret',
+            'ses_key',
+            'ses_secret',
+            'ses_region',
         ]));
 
         $this->applyMailSettings->apply();

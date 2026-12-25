@@ -32,13 +32,25 @@ return [
     | Path URLs stay available in every mode. Subdomain and custom host
     | resolution can be enabled per product without changing the route files.
     |
-    | Supported: path, subdomain, custom
+    | Supported: path, path_prefixed, subdomain, custom
     |
     */
 
     'identification' => env('PRODUCT_TENANT_IDENTIFICATION', TenantIdentification::Path->value),
 
     'central_domain' => $centralDomain,
+
+    'central_prefix' => 'platform',
+
+    'previous_central_prefixes' => [],
+
+    'billing_mode' => 'per_workspace',
+
+    'workspace_price_minor' => 0,
+
+    'module_prices' => [],
+
+    'billing_currency' => 'usd',
 
     /*
     |--------------------------------------------------------------------------

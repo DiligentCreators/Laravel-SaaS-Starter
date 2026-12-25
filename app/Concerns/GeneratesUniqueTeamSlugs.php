@@ -3,6 +3,7 @@
 namespace App\Concerns;
 
 use App\Models\Team;
+use App\Routing\ReservedSlugs;
 use Illuminate\Support\Str;
 
 trait GeneratesUniqueTeamSlugs
@@ -13,6 +14,11 @@ trait GeneratesUniqueTeamSlugs
     protected static function generateUniqueTeamSlug(string $name, ?int $excludeId = null): string
     {
         $defaultSlug = Str::slug($name);
+        $reserved = app(ReservedSlugs::class);
+
+        if ($defaultSlug === '' || $reserved->isReservedForTenant($defaultSlug)) {
+            $defaultSlug = ($defaultSlug === '' ? 'workspace' : $defaultSlug).'-workspace';
+        }
 
         $query = static::withTrashed()
             ->where(function ($query) use ($defaultSlug) {
@@ -39,8 +45,19 @@ trait GeneratesUniqueTeamSlugs
             ->filter(fn (?int $suffix) => $suffix !== null)
             ->max() ?? 0;
 
-        return $existingSlugs->isEmpty()
-            ? $defaultSlug
-            : $defaultSlug.'-'.($maxSuffix + 1);
+        $suffix = $existingSlugs->isEmpty() ? 0 : $maxSuffix + 1;
+
+        do {
+            $candidate = $suffix === 0 ? $defaultSlug : $defaultSlug.'-'.$suffix;
+            $suffix++;
+        } while (
+            $reserved->isReservedForTenant($candidate)
+            || static::withTrashed()
+                ->where('slug', $candidate)
+                ->when($excludeId, fn ($query) => $query->where('id', '!=', $excludeId))
+                ->exists()
+        );
+
+        return $candidate;
     }
 }

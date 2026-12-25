@@ -16,8 +16,10 @@ export type ProductModules = {
 export type Product = {
     name: string;
     vendor: string;
-    identification: 'path' | 'subdomain' | 'custom';
+    identification: 'path' | 'path_prefixed' | 'subdomain' | 'custom';
     centralDomain: string;
+    centralPrefix: string;
+    centralUrl: string;
     modules: ProductModules;
     socialProviders: string[];
 };

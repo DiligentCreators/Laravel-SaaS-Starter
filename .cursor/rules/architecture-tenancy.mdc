@@ -1,0 +1,14 @@
+---
+description: Tenancy, standalone Central, routing modes, and isolation rules
+alwaysApply: true
+---
+
+# Architecture and tenancy
+
+- Single database. Tenant-owned rows isolate by `team_id`. Tenant-owned models use `BelongsToTenant`. `TenantScope` fails closed.
+- Do not bypass `TenantScope` except for reviewed identity, host resolution, or documented exceptions.
+- Platform admins need no workspace. Central never shows the workspace switcher. Platform access does not grant tenant membership.
+- Routing modes: `path`, `path_prefixed`, `subdomain`, `custom`. Path URLs stay available. Keep route names stable and redirect moved URLs.
+- Central email logs show only `central` mail. Tenant email logs show only that team's `tenant` mail. Never guess tenant origin.
+- Runtime settings are encrypted, DB-backed, and loaded into `config()`. `.env` is fallback only. Secrets are write-only in the UI.
+- Read `docs/project-conventions.md` before changing tenancy, billing modes, theme, or email isolation.

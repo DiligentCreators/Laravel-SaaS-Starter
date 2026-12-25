@@ -30,4 +30,15 @@ class BranchesModule extends Module
     {
         return true;
     }
+
+    public function permissions(): array
+    {
+        return [
+            $this->permission('branches.view', 'View branches', 'branches', 'Branches', 'view'),
+            $this->permission('branches.create', 'Create branches', 'branches', 'Branches', 'create'),
+            $this->permission('branches.edit', 'Edit branches', 'branches', 'Branches', 'edit'),
+            $this->permission('branches.delete', 'Delete branches', 'branches', 'Branches', 'delete'),
+            $this->permission('branches.assign', 'Assign branch members', 'branches', 'Branches', 'custom'),
+        ];
+    }
 }

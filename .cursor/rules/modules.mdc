@@ -1,0 +1,13 @@
+---
+description: Feature-module registry, flags, routes, and permissions
+globs: app/Modules/**/*.php,routes/**/*.php,app/Permissions/**/*.php,docs/module-blueprint.md
+alwaysApply: false
+---
+
+# Modules
+
+- Extend `App\Modules\Module`, register in `ModuleRegistry::builtIn()`, and use one key in config, middleware, navigation, and permissions.
+- Protect module routes with `module:{key}`. Put new tenant module routes in `routes/modules/{key}.php`.
+- Declare module permissions on the module class. Authorize on the server. Hide navigation unless the module is enabled and the user can view it.
+- Globally disabled modules cannot be enabled per tenant. Unknown keys fail closed. Disabled routes return `404`.
+- Scaffold with `php artisan make:saas-module {Name}` and follow `docs/module-blueprint.md`. Never overwrite existing files.

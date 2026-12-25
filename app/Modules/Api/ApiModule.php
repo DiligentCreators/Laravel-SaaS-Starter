@@ -30,4 +30,12 @@ class ApiModule extends Module
     {
         return true;
     }
+
+    public function permissions(): array
+    {
+        return [
+            $this->permission('api.view', 'View API tokens', 'api', 'API tokens', 'view'),
+            $this->permission('api.edit', 'Manage API tokens', 'api', 'API tokens', 'edit'),
+        ];
+    }
 }

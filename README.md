@@ -205,7 +205,7 @@ After migrate, Central `/platform/product` is the source of truth for product id
 
 `.env` values such as `PRODUCT_TENANT_IDENTIFICATION` and `PRODUCT_MODULE_*` remain fallback only.
 
-See [docs/configuration.md](docs/configuration.md), [docs/runtime-settings.md](docs/runtime-settings.md), [docs/modules.md](docs/modules.md), and [docs/creating-a-saas.md](docs/creating-a-saas.md).
+See [docs/configuration.md](docs/configuration.md), [docs/runtime-settings.md](docs/runtime-settings.md), [docs/modules.md](docs/modules.md), [docs/module-blueprint.md](docs/module-blueprint.md), [docs/project-conventions.md](docs/project-conventions.md), and [docs/creating-a-saas.md](docs/creating-a-saas.md).
 
 ## Optional modules
 
@@ -239,15 +239,22 @@ Turn Socialite on and save Google or GitHub credentials in product settings. Log
 5. Keep path tenancy unless the product needs subdomains or custom domains.
 6. Add product-specific features on top of the shared foundation.
 
-The full checklist is in [docs/creating-a-saas.md](docs/creating-a-saas.md).
+The full checklist is in [docs/creating-a-saas.md](docs/creating-a-saas.md). Agent conventions are in [AGENTS.md](AGENTS.md) and [docs/project-conventions.md](docs/project-conventions.md).
 
 ## Documentation
 
+- [AGENTS.md](AGENTS.md)
+- [docs/project-conventions.md](docs/project-conventions.md)
 - [docs/configuration.md](docs/configuration.md)
 - [docs/creating-a-saas.md](docs/creating-a-saas.md)
 - [docs/tenancy.md](docs/tenancy.md)
 - [docs/runtime-settings.md](docs/runtime-settings.md)
 - [docs/modules.md](docs/modules.md)
+- [docs/module-blueprint.md](docs/module-blueprint.md)
+- [docs/prompts/new-saas-from-boilerplate.md](docs/prompts/new-saas-from-boilerplate.md)
+- [docs/prompts/new-module.md](docs/prompts/new-module.md)
+- [docs/prompts/permission-protected-page.md](docs/prompts/permission-protected-page.md)
+- [docs/prompts/theme-branding-change.md](docs/prompts/theme-branding-change.md)
 - [CONTRIBUTING.md](CONTRIBUTING.md)
 - [SECURITY.md](SECURITY.md)
 - [CHANGELOG.md](CHANGELOG.md)

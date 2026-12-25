@@ -28,21 +28,12 @@ class ProductSettings
      */
     public function current(): ?ProductSetting
     {
-        $attributes = $this->cache->remember(
-            RuntimeSettingsCache::PRODUCT,
-            'product_settings',
-            function (): ?array {
-                try {
-                    if (! Schema::hasTable('product_settings')) {
-                        return null;
-                    }
-                } catch (Throwable) {
-                    return null;
-                }
+        $attributes = $this->cachedAttributes();
 
-                return ProductSetting::query()->first()?->getAttributes();
-            },
-        );
+        if (is_array($attributes) && $this->attributesAreStale($attributes)) {
+            $this->cache->forget(RuntimeSettingsCache::PRODUCT);
+            $attributes = $this->cachedAttributes();
+        }
 
         if (! is_array($attributes)) {
             return null;
@@ -64,6 +55,8 @@ class ProductSettings
         if ($settings === null) {
             return [
                 'product_name' => (string) config('product.name'),
+                'central_prefix' => (string) config('product.central_prefix', 'platform'),
+                'previous_central_prefixes' => config('product.previous_central_prefixes', []),
                 'identification' => (string) config('product.identification'),
                 'central_domain' => (string) config('product.central_domain'),
                 'domain_verification_prefix' => (string) config('product.domains.verification_prefix'),
@@ -81,6 +74,10 @@ class ProductSettings
                 'stripe_secret_configured' => filled(config('cashier.secret')),
                 'stripe_webhook_secret_configured' => filled(config('cashier.webhook.secret')),
                 'cashier_currency' => (string) config('cashier.currency', 'usd'),
+                'billing_mode' => (string) config('product.billing_mode', 'per_workspace'),
+                'workspace_price_minor' => (int) config('product.workspace_price_minor', 0),
+                'module_prices' => config('product.module_prices', []),
+                'billing_currency' => (string) config('product.billing_currency', config('cashier.currency', 'usd')),
                 'reverb_app_id' => config('reverb.apps.apps.0.app_id'),
                 'reverb_app_key' => config('reverb.apps.apps.0.key'),
                 'reverb_app_secret_configured' => filled(config('reverb.apps.apps.0.secret')),
@@ -93,7 +90,9 @@ class ProductSettings
 
         return [
             'product_name' => $settings->product_name,
-            'identification' => $settings->identification->value,
+            'central_prefix' => $settings->central_prefix ?: 'platform',
+            'previous_central_prefixes' => $settings->previous_central_prefixes ?? [],
+            'identification' => $settings->identificationValue(),
             'central_domain' => $settings->central_domain,
             'domain_verification_prefix' => $settings->domain_verification_prefix,
             'modules' => $modules,
@@ -110,6 +109,10 @@ class ProductSettings
             'stripe_secret_configured' => filled($settings->stripe_secret) || filled(config('cashier.secret')),
             'stripe_webhook_secret_configured' => filled($settings->stripe_webhook_secret) || filled(config('cashier.webhook.secret')),
             'cashier_currency' => $settings->cashier_currency,
+            'billing_mode' => $settings->billingModeValue(),
+            'workspace_price_minor' => (int) ($settings->workspace_price_minor ?? 0),
+            'module_prices' => $settings->module_prices ?? [],
+            'billing_currency' => $settings->billing_currency ?: ($settings->cashier_currency ?: 'usd'),
             'reverb_app_id' => $settings->reverb_app_id,
             'reverb_app_key' => $settings->reverb_app_key,
             'reverb_app_secret_configured' => filled($settings->reverb_app_secret) || filled(config('reverb.apps.apps.0.secret')),
@@ -146,10 +149,63 @@ class ProductSettings
         $modules['platform'] = true;
         $attributes['modules'] = $modules;
 
+        $nextPrefix = isset($attributes['central_prefix'])
+            ? strtolower((string) $attributes['central_prefix'])
+            : ($settings->central_prefix ?: 'platform');
+        $currentPrefix = $settings->exists ? ($settings->central_prefix ?: 'platform') : 'platform';
+        $previous = $settings->previous_central_prefixes ?? [];
+
+        if ($settings->exists && $nextPrefix !== $currentPrefix) {
+            $previous[] = $currentPrefix;
+            $previous = array_values(array_unique(array_filter(
+                $previous,
+                fn (string $prefix): bool => $prefix !== '' && $prefix !== $nextPrefix,
+            )));
+        }
+
+        $attributes['central_prefix'] = $nextPrefix;
+        $attributes['previous_central_prefixes'] = $previous;
+
         $settings->fill($attributes);
         $settings->save();
 
         return $settings->refresh();
+    }
+
+    /**
+     * Load cached product setting attributes.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function cachedAttributes(): ?array
+    {
+        return $this->cache->remember(
+            RuntimeSettingsCache::PRODUCT,
+            'product_settings',
+            function (): ?array {
+                try {
+                    if (! Schema::hasTable('product_settings')) {
+                        return null;
+                    }
+                } catch (Throwable) {
+                    return null;
+                }
+
+                return ProductSetting::query()->first()?->getAttributes();
+            },
+        );
+    }
+
+    /**
+     * Determine whether cached attributes predate the routing and billing columns.
+     *
+     * @param  array<string, mixed>  $attributes
+     */
+    private function attributesAreStale(array $attributes): bool
+    {
+        return ! array_key_exists('central_prefix', $attributes)
+            || ! array_key_exists('billing_mode', $attributes)
+            || ! array_key_exists('allow_workspace_theme_override', $attributes);
     }
 
     /**
@@ -193,7 +249,7 @@ class ProductSettings
             collect(TenantIdentification::cases())
                 ->map(fn (TenantIdentification $mode) => [
                     'value' => $mode->value,
-                    'label' => ucfirst($mode->value),
+                    'label' => $mode->label(),
                 ])
                 ->all(),
         );

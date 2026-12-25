@@ -29,6 +29,9 @@ use Illuminate\Support\Carbon;
  * @property string|null $mailgun_region
  * @property string|null $mailgun_username
  * @property string|null $mailgun_secret
+ * @property string|null $ses_key
+ * @property string|null $ses_secret
+ * @property string|null $ses_region
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
@@ -48,8 +51,11 @@ use Illuminate\Support\Carbon;
     'mailgun_region',
     'mailgun_username',
     'mailgun_secret',
+    'ses_key',
+    'ses_secret',
+    'ses_region',
 ])]
-#[Hidden(['smtp_password', 'postmark_token', 'mailgun_secret'])]
+#[Hidden(['smtp_password', 'postmark_token', 'mailgun_secret', 'ses_key', 'ses_secret'])]
 class MailSetting extends Model
 {
     /** @use HasFactory<MailSettingFactory> */
@@ -69,6 +75,8 @@ class MailSetting extends Model
             'smtp_password' => 'encrypted',
             'postmark_token' => 'encrypted',
             'mailgun_secret' => 'encrypted',
+            'ses_key' => 'encrypted',
+            'ses_secret' => 'encrypted',
         ];
     }
 

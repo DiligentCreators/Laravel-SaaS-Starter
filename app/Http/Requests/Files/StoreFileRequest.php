@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Files;
 
+use App\Models\Team;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -12,7 +13,10 @@ class StoreFileRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return $this->user() !== null;
+        $team = $this->route('current_team');
+
+        return $team instanceof Team
+            && $this->user()?->hasWorkspacePermission($team, 'files.create') === true;
     }
 
     /**

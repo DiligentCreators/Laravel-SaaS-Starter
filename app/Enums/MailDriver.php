@@ -8,6 +8,7 @@ enum MailDriver: string
     case Smtp = 'smtp';
     case Postmark = 'postmark';
     case Mailgun = 'mailgun';
+    case Ses = 'ses';
 
     /**
      * Get the display label for the mail driver.
@@ -19,6 +20,7 @@ enum MailDriver: string
             self::Smtp => 'SMTP',
             self::Postmark => 'Postmark',
             self::Mailgun => 'Mailgun',
+            self::Ses => 'Amazon SES',
         };
     }
 }

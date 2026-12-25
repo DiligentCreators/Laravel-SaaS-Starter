@@ -1,6 +1,7 @@
 import { Form, Head, Link } from '@inertiajs/react';
 import Heading from '@/components/heading';
-import { Badge } from '@/components/ui/badge';
+import { ScopeBadge } from '@/components/scope-badge';
+import { StatusBadge } from '@/components/status-badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -49,13 +50,16 @@ export default function EmailLogsIndex({
 }: Props) {
     return (
         <>
-            <Head title="Email logs" />
+            <Head title="Workspace Email Logs" />
 
             <div className="flex h-full flex-1 flex-col gap-6 p-4">
-                <Heading
-                    title="Email logs"
-                    description="Review mail sent for the current team"
-                />
+                <div className="flex flex-col gap-2">
+                    <Heading
+                        title="Workspace Email Logs"
+                        description="Review mail sent for the current workspace"
+                    />
+                    <ScopeBadge scope={`${teamSlug} Only`} />
+                </div>
 
                 <Form
                     {...index.form(teamSlug)}
@@ -123,9 +127,10 @@ export default function EmailLogsIndex({
                                         <span className="font-medium">
                                             {log.subject ?? 'No subject'}
                                         </span>
-                                        <Badge variant="secondary">
-                                            {log.statusLabel}
-                                        </Badge>
+                                        <StatusBadge
+                                            status={log.status}
+                                            label={log.statusLabel}
+                                        />
                                     </div>
                                     <div className="text-sm text-muted-foreground">
                                         {log.to} · {log.mailer}

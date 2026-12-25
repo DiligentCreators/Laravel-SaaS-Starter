@@ -1,33 +1,31 @@
 <?php
 
-use App\Http\Controllers\Audit\AuditLogController;
 use App\Http\Controllers\Auth\SocialiteController;
-use App\Http\Controllers\Billing\BillingController;
 use App\Http\Controllers\Billing\StripeWebhookController;
-use App\Http\Controllers\Branches\BranchController;
-use App\Http\Controllers\DashboardController;
-use App\Http\Controllers\Domains\TenantDomainController;
-use App\Http\Controllers\EmailLogs\EmailLogController as TenantEmailLogController;
-use App\Http\Controllers\Files\StoredFileController;
 use App\Http\Controllers\Notifications\NotificationController;
+use App\Http\Controllers\Platform\AppearanceController;
 use App\Http\Controllers\Platform\AuditLogController as PlatformAuditLogController;
+use App\Http\Controllers\Platform\BillingController as PlatformBillingController;
 use App\Http\Controllers\Platform\EmailLogController;
 use App\Http\Controllers\Platform\ImpersonationController;
 use App\Http\Controllers\Platform\MailSettingController;
+use App\Http\Controllers\Platform\ModuleCatalogController;
 use App\Http\Controllers\Platform\OverviewController;
 use App\Http\Controllers\Platform\ProductSettingController;
+use App\Http\Controllers\Platform\SettingsController;
 use App\Http\Controllers\Platform\TenantController as PlatformTenantController;
 use App\Http\Controllers\Platform\TenantModuleController;
 use App\Http\Controllers\Platform\WebPushSettingController;
 use App\Http\Controllers\Public\ContactController;
 use App\Http\Controllers\Public\PublicPageController;
 use App\Http\Controllers\PushSubscriptionController;
-use App\Http\Controllers\Settings\TeamSettingsController;
-use App\Http\Controllers\Support\SupportRequestController;
 use App\Http\Controllers\Teams\TeamInvitationController;
+use App\Http\Middleware\BindHostTenant;
+use App\Http\Middleware\EnsureCentralPrefix;
 use App\Http\Middleware\EnsurePlatformAdmin;
 use App\Http\Middleware\EnsureTeamMembership;
 use App\Http\Middleware\EnsureTenantIsActive;
+use App\Routing\CentralPrefix;
 use Illuminate\Support\Facades\Route;
 use Laravel\Cashier\Http\Middleware\VerifyWebhookSignature;
 
@@ -52,11 +50,21 @@ Route::middleware('guest')->group(function () {
         ->name('socialite.callback');
 });
 
-Route::middleware(['auth', 'verified', 'module:platform', EnsurePlatformAdmin::class])
-    ->prefix('platform')
+$tenantMiddleware = ['auth', 'verified', EnsureTeamMembership::class, EnsureTenantIsActive::class];
+
+Route::middleware([BindHostTenant::class, ...$tenantMiddleware])
+    ->as('host.')
+    ->group(base_path('routes/tenant.php'));
+
+Route::middleware([EnsureCentralPrefix::class, 'auth', 'verified', 'module:platform', EnsurePlatformAdmin::class])
+    ->prefix('{central_prefix}')
+    ->where(['central_prefix' => app(CentralPrefix::class)->routePattern()])
     ->name('platform.')
     ->group(function () {
         Route::get('/', OverviewController::class)->name('overview');
+        Route::get('settings', [SettingsController::class, 'index'])->name('settings');
+        Route::get('modules', [ModuleCatalogController::class, 'index'])->name('modules.index');
+        Route::put('modules', [ModuleCatalogController::class, 'update'])->name('modules.update');
         Route::get('tenants', [PlatformTenantController::class, 'index'])->name('tenants.index');
         Route::get('tenants/create', [PlatformTenantController::class, 'create'])->name('tenants.create');
         Route::post('tenants', [PlatformTenantController::class, 'store'])->name('tenants.store');
@@ -66,6 +74,8 @@ Route::middleware(['auth', 'verified', 'module:platform', EnsurePlatformAdmin::c
         Route::post('tenants/{team}/members/{user}/impersonate', [ImpersonationController::class, 'store'])->name('impersonation.store');
         Route::get('product', [ProductSettingController::class, 'edit'])->name('product.edit');
         Route::put('product', [ProductSettingController::class, 'update'])->name('product.update');
+        Route::get('appearance', [AppearanceController::class, 'edit'])->name('appearance.edit');
+        Route::put('appearance', [AppearanceController::class, 'update'])->name('appearance.update');
         Route::get('mail', [MailSettingController::class, 'edit'])->name('mail.edit');
         Route::put('mail', [MailSettingController::class, 'update'])->name('mail.update');
         Route::post('mail/test', [MailSettingController::class, 'test'])
@@ -79,6 +89,11 @@ Route::middleware(['auth', 'verified', 'module:platform', EnsurePlatformAdmin::c
         Route::post('web-push/test', [WebPushSettingController::class, 'test'])
             ->middleware('throttle:web-push-test')
             ->name('web-push.test');
+        Route::get('billing', [PlatformBillingController::class, 'index'])->name('billing.index');
+        Route::put('billing', [PlatformBillingController::class, 'update'])->name('billing.update');
+        Route::post('billing/invoices', [PlatformBillingController::class, 'generateInvoices'])
+            ->middleware('throttle:billing-invoices')
+            ->name('billing.invoices');
         Route::get('email-logs', [EmailLogController::class, 'index'])->name('email-logs.index');
         Route::get('email-logs/{emailLog}', [EmailLogController::class, 'show'])
             ->whereNumber('emailLog')
@@ -87,55 +102,13 @@ Route::middleware(['auth', 'verified', 'module:platform', EnsurePlatformAdmin::c
     });
 
 Route::prefix('{current_team}')
-    ->middleware(['auth', 'verified', EnsureTeamMembership::class, EnsureTenantIsActive::class])
-    ->group(function () {
-        Route::get('dashboard', DashboardController::class)->name('dashboard');
+    ->middleware($tenantMiddleware)
+    ->group(base_path('routes/tenant.php'));
 
-        Route::middleware('module:billing')->group(function () {
-            Route::get('billing', [BillingController::class, 'show'])->name('billing.show');
-            Route::post('billing/checkout', [BillingController::class, 'checkout'])->name('billing.checkout');
-        });
-
-        Route::get('audit', [AuditLogController::class, 'index'])
-            ->middleware('module:audit')
-            ->name('audit.index');
-
-        Route::get('email-logs', [TenantEmailLogController::class, 'index'])->name('email-logs.index');
-        Route::get('email-logs/{emailLog}', [TenantEmailLogController::class, 'show'])
-            ->whereNumber('emailLog')
-            ->name('email-logs.show');
-
-        Route::middleware('module:files')->group(function () {
-            Route::get('files', [StoredFileController::class, 'index'])->name('files.index');
-            Route::post('files', [StoredFileController::class, 'store'])->name('files.store');
-            Route::get('files/{file}/download', [StoredFileController::class, 'download'])->name('files.download');
-            Route::delete('files/{file}', [StoredFileController::class, 'destroy'])->name('files.destroy');
-        });
-
-        Route::get('team-settings', [TeamSettingsController::class, 'edit'])->name('team-settings.edit');
-        Route::patch('team-settings', [TeamSettingsController::class, 'update'])->name('team-settings.update');
-
-        Route::middleware('module:domains')->group(function () {
-            Route::post('domains', [TenantDomainController::class, 'store'])->name('domains.store');
-            Route::post('domains/{domain}/verify', [TenantDomainController::class, 'verify'])->name('domains.verify');
-            Route::delete('domains/{domain}', [TenantDomainController::class, 'destroy'])->name('domains.destroy');
-        });
-
-        Route::middleware('module:support')->group(function () {
-            Route::get('support', [SupportRequestController::class, 'index'])->name('support.index');
-            Route::post('support', [SupportRequestController::class, 'store'])->name('support.store');
-        });
-
-        Route::middleware('module:branches')->group(function () {
-            Route::get('branches', [BranchController::class, 'index'])->name('branches.index');
-            Route::post('branches', [BranchController::class, 'store'])->name('branches.store');
-            Route::get('branches/{branch}', [BranchController::class, 'show'])->name('branches.show');
-            Route::patch('branches/{branch}', [BranchController::class, 'update'])->name('branches.update');
-            Route::delete('branches/{branch}', [BranchController::class, 'destroy'])->name('branches.destroy');
-            Route::post('branches/{branch}/members', [BranchController::class, 'assignMember'])->name('branches.members.store');
-            Route::delete('branches/{branch}/members/{user}', [BranchController::class, 'removeMember'])->name('branches.members.destroy');
-        });
-    });
+Route::prefix('t/{current_team}')
+    ->middleware($tenantMiddleware)
+    ->as('prefixed.')
+    ->group(base_path('routes/tenant.php'));
 
 Route::middleware(['auth', 'verified', 'module:notifications'])->group(function () {
     Route::get('notifications', [NotificationController::class, 'index'])->name('notifications.index');

@@ -35,6 +35,9 @@ class MailSettingFactory extends Factory
             'mailgun_region' => null,
             'mailgun_username' => null,
             'mailgun_secret' => null,
+            'ses_key' => null,
+            'ses_secret' => null,
+            'ses_region' => null,
         ];
     }
 
@@ -71,6 +74,19 @@ class MailSettingFactory extends Factory
             'mailgun_region' => 'us',
             'mailgun_username' => 'postmaster@mg.example.com',
             'mailgun_secret' => 'mailgun-smtp-password',
+        ]);
+    }
+
+    /**
+     * Indicate that Amazon SES is the active mailer.
+     */
+    public function ses(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'mailer' => MailDriver::Ses,
+            'ses_key' => 'AKIATESTACCESSKEY',
+            'ses_secret' => 'ses-secret-access-key',
+            'ses_region' => 'us-east-1',
         ]);
     }
 }

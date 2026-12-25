@@ -1,0 +1,14 @@
+<?php
+
+use App\Modules\{{ name }}\{{ class }};
+
+test('{{ key }} module declares its key and permissions', function () {
+    $module = new {{ class }};
+
+    expect($module->key())->toBe('{{ key }}')
+        ->and($module->enabledByDefault())->toBeFalse()
+        ->and(collect($module->permissions())->pluck('key')->all())->toContain('{{ key }}.view');
+});
+
+// After registering routes, add HTTP tests for the enabled page, disabled 404,
+// missing permission 403, and tenant isolation. See docs/module-blueprint.md.

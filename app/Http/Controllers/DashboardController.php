@@ -2,16 +2,20 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Team;
 use App\Models\TeamInvitation;
+use App\Modules\ModuleManager;
+use App\Tenancy\TenantContext;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class DashboardController extends Controller
 {
-    public function __invoke(Request $request): Response
+    public function __invoke(Request $request, ModuleManager $modules, TenantContext $tenantContext): Response
     {
         $email = strtolower($request->user()->email);
+        $team = $tenantContext->tenant() ?? $request->user()->currentTeam;
 
         $pendingInvitations = TeamInvitation::withoutTenantScope()
             ->with(['inviter', 'team'])
@@ -31,8 +35,30 @@ class DashboardController extends Controller
                 ],
             ]);
 
+        $enabledModules = [];
+
+        if ($team instanceof Team) {
+            foreach ($modules->workspaceModuleState($team) as $module) {
+                if ($module['enabled']) {
+                    $enabledModules[] = [
+                        'key' => $module['key'],
+                        'name' => $module['name'],
+                        'description' => $module['description'],
+                    ];
+                }
+            }
+        }
+
         return Inertia::render('dashboard', [
             'pendingInvitations' => $pendingInvitations,
+            'stats' => [
+                'members' => $team instanceof Team ? $team->members()->count() : 0,
+                'pendingInvitations' => $team instanceof Team
+                    ? $team->invitations()->whereNull('accepted_at')->count()
+                    : 0,
+                'enabledModules' => count($enabledModules),
+            ],
+            'enabledModules' => $enabledModules,
         ]);
     }
 }

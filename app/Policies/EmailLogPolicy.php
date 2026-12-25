@@ -3,7 +3,6 @@
 namespace App\Policies;
 
 use App\Enums\EmailLogOrigin;
-use App\Enums\TeamRole;
 use App\Models\EmailLog;
 use App\Models\Team;
 use App\Models\User;
@@ -23,7 +22,7 @@ class EmailLogPolicy
      */
     public function viewAny(User $user, Team $team): bool
     {
-        return $user->teamRole($team)?->isAtLeast(TeamRole::Admin) ?? false;
+        return $user->hasWorkspacePermission($team, 'email-logs.view');
     }
 
     /**
@@ -35,7 +34,7 @@ class EmailLogPolicy
             EmailLogOrigin::Central => $team === null && $user->isPlatformAdmin() && $emailLog->team_id === null,
             EmailLogOrigin::Tenant => $team !== null
                 && $emailLog->team_id === $team->id
-                && ($user->teamRole($team)?->isAtLeast(TeamRole::Admin) ?? false),
+                && $user->hasWorkspacePermission($team, 'email-logs.view'),
         };
     }
 }

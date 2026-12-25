@@ -13,7 +13,7 @@ class SupportRequestPolicy
      */
     public function viewAny(User $user, Team $team): bool
     {
-        return $user->belongsToTeam($team);
+        return $user->hasWorkspacePermission($team, 'support.view');
     }
 
     /**
@@ -21,7 +21,7 @@ class SupportRequestPolicy
      */
     public function create(User $user, Team $team): bool
     {
-        return $user->belongsToTeam($team);
+        return $user->hasWorkspacePermission($team, 'support.create');
     }
 
     /**
@@ -29,6 +29,6 @@ class SupportRequestPolicy
      */
     public function view(User $user, SupportRequest $supportRequest): bool
     {
-        return $user->belongsToTeam($supportRequest->team);
+        return $user->hasWorkspacePermission($supportRequest->team, 'support.view');
     }
 }

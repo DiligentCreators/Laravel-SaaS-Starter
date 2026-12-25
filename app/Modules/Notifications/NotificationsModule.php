@@ -30,4 +30,11 @@ class NotificationsModule extends Module
     {
         return true;
     }
+
+    public function permissions(): array
+    {
+        return [
+            $this->permission('notifications.view', 'View notifications', 'notifications', 'Notifications', 'view'),
+        ];
+    }
 }

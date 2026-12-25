@@ -1,6 +1,7 @@
 import { Form, Head, Link } from '@inertiajs/react';
 import Heading from '@/components/heading';
-import { Badge } from '@/components/ui/badge';
+import { ScopeBadge } from '@/components/scope-badge';
+import { StatusBadge } from '@/components/status-badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -47,13 +48,16 @@ export default function PlatformEmailLogsIndex({
 }: Props) {
     return (
         <>
-            <Head title="Email logs" />
+            <Head title="Central Email Logs" />
 
             <div className="flex h-full flex-1 flex-col gap-6 p-4">
-                <Heading
-                    title="Email logs"
-                    description="Review mail sent through Postmark, Mailgun, SMTP, or the log driver"
-                />
+                <div className="flex flex-col gap-2">
+                    <Heading
+                        title="Central Email Logs"
+                        description="Review mail sent from the Central platform only"
+                    />
+                    <ScopeBadge scope="Central Platform Only" />
+                </div>
 
                 <Form
                     {...index.form()}
@@ -121,16 +125,19 @@ export default function PlatformEmailLogsIndex({
                                         <span className="font-medium">
                                             {log.subject ?? 'No subject'}
                                         </span>
-                                        <Badge variant="secondary">
-                                            {log.statusLabel}
-                                        </Badge>
+                                        <StatusBadge
+                                            status={log.status}
+                                            label={log.statusLabel}
+                                        />
                                     </div>
                                     <div className="text-sm text-muted-foreground">
                                         {log.to} · {log.mailer}
                                     </div>
                                 </div>
                                 <Button variant="outline" size="sm" asChild>
-                                    <Link href={show(log.id)}>View</Link>
+                                    <Link href={show({ emailLog: log.id })}>
+                                        View
+                                    </Link>
                                 </Button>
                             </div>
                         ))

@@ -11,6 +11,7 @@ test('the teams index page can be rendered', function () {
 
     $response = $this
         ->actingAs($user)
+        ->followingRedirects()
         ->get(route('teams.index'));
 
     $response->assertOk();
@@ -78,15 +79,32 @@ test('the team edit page can be rendered', function () {
 
     $response = $this
         ->actingAs($user)
+        ->followingRedirects()
         ->get(route('teams.edit', $team));
 
     $response
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->component('teams/edit')
+            ->component('team/index')
             ->where('members.0.role', TeamRole::Owner->value)
             ->where('members.0.role_label', TeamRole::Owner->label()),
         );
+});
+
+test('updating a team may resubmit the current slug', function () {
+    $user = User::factory()->create();
+    $team = Team::factory()->create(['name' => 'Original Name', 'slug' => 'original-name']);
+
+    $team->members()->attach($user, ['role' => TeamRole::Owner->value]);
+
+    $this
+        ->actingAs($user)
+        ->patch(route('teams.update', $team), [
+            'name' => 'Original Name',
+            'slug' => 'original-name',
+        ])
+        ->assertRedirect(route('team.show', $team->fresh()))
+        ->assertSessionDoesntHaveErrors('slug');
 });
 
 test('teams can be updated by owners', function () {
@@ -101,7 +119,7 @@ test('teams can be updated by owners', function () {
             'name' => 'Updated Name',
         ]);
 
-    $response->assertRedirect(route('teams.edit', $team->fresh()));
+    $response->assertRedirect(route('team.show', $team->fresh()));
 
     $this->assertDatabaseHas('teams', [
         'id' => $team->id,
@@ -391,7 +409,7 @@ test('users can switch teams', function () {
         ->actingAs($user)
         ->post(route('teams.switch', $team));
 
-    $response->assertRedirect();
+    $response->assertRedirect(route('dashboard', $team));
 
     expect($user->fresh()->current_team_id)->toEqual($team->id);
 });

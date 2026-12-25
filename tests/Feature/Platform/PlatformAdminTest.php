@@ -25,7 +25,7 @@ test('regular users cannot view the tenant directory', function () {
     $this
         ->actingAs($user)
         ->get(route('platform.tenants.index'))
-        ->assertForbidden();
+        ->assertNotFound();
 });
 
 test('guests are redirected to login from the tenant directory', function () {
@@ -156,7 +156,7 @@ test('nested impersonation is rejected', function () {
 
     $this
         ->post(route('platform.impersonation.store', [$team, $member]))
-        ->assertForbidden();
+        ->assertNotFound();
 
     $this->assertAuthenticatedAs($owner);
 });

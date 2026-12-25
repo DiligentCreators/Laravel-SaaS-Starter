@@ -16,18 +16,30 @@ type Settings = {
 
 type Props = {
     settings: Settings;
+    embedded?: boolean;
 };
 
-export default function PlatformWebPushEdit({ settings }: Props) {
+export default function PlatformWebPushEdit({
+    settings,
+    embedded = false,
+}: Props) {
     return (
         <>
-            <Head title="Web Push settings" />
+            {embedded ? null : <Head title="Web Push settings" />}
 
-            <div className="flex h-full flex-1 flex-col gap-6 p-4">
-                <Heading
-                    title="Web Push settings"
-                    description="Enable browser notifications, store encrypted VAPID keys, and send a test push without editing .env"
-                />
+            <div
+                className={
+                    embedded
+                        ? 'flex flex-col gap-6'
+                        : 'flex h-full flex-1 flex-col gap-6 p-4'
+                }
+            >
+                {embedded ? null : (
+                    <Heading
+                        title="Web Push settings"
+                        description="Enable browser notifications, store encrypted VAPID keys, and send a test push without editing .env"
+                    />
+                )}
 
                 <Form
                     {...update.form()}

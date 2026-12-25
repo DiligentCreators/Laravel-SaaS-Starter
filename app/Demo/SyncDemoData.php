@@ -89,7 +89,7 @@ class SyncDemoData
      */
     private function seed(string $password): void
     {
-        $platformAdmin = $this->ensureUser('Demo Platform Admin', 'demo.platform@example.com', $password);
+        $platformAdmin = $this->ensureUser('Demo Platform Admin', 'demo.platform@example.com', $password, withPersonalTeam: false);
         PlatformAdmin::query()->firstOrCreate(['user_id' => $platformAdmin->id]);
 
         $centralOwner = $this->ensureUser('Demo Owner', 'demo.owner@example.com', $password);
@@ -150,7 +150,7 @@ class SyncDemoData
     /**
      * Create or update a verified demo user and their personal team.
      */
-    private function ensureUser(string $name, string $email, string $password): User
+    private function ensureUser(string $name, string $email, string $password, bool $withPersonalTeam = true): User
     {
         $user = User::query()->firstOrNew(['email' => $email]);
 
@@ -166,7 +166,16 @@ class SyncDemoData
             'is_demo' => true,
         ])->save();
 
-        $this->ensurePersonalTeam($user);
+        if ($withPersonalTeam) {
+            $this->ensurePersonalTeam($user);
+        } else {
+            $personalTeam = $user->personalTeam();
+
+            if ($personalTeam !== null && $personalTeam->is_demo) {
+                $user->forceFill(['current_team_id' => null])->save();
+                $personalTeam->forceDelete();
+            }
+        }
 
         return $user->fresh() ?? $user;
     }

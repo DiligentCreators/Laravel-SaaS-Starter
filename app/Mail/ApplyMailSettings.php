@@ -32,6 +32,7 @@ class ApplyMailSettings
             MailDriver::Smtp => $this->applySmtp($settings),
             MailDriver::Postmark => $this->applyPostmark($settings),
             MailDriver::Mailgun => $this->applyMailgun($settings),
+            MailDriver::Ses => $this->applySes($settings),
         };
 
         Mail::purge($settings->mailer->value);
@@ -113,6 +114,25 @@ class ApplyMailSettings
                 'password' => $secret,
                 'timeout' => null,
                 'local_domain' => $settings->mailgun_domain,
+            ],
+        ]);
+    }
+
+    /**
+     * Apply Amazon SES credentials from platform settings, falling back to AWS_* config.
+     */
+    private function applySes(MailSetting $settings): void
+    {
+        $key = $settings->ses_key ?: config('services.ses.key');
+        $secret = $settings->ses_secret ?: config('services.ses.secret');
+        $region = $settings->ses_region ?: config('services.ses.region', 'us-east-1');
+
+        config([
+            'services.ses.key' => $key,
+            'services.ses.secret' => $secret,
+            'services.ses.region' => $region,
+            'mail.mailers.ses' => [
+                'transport' => 'ses',
             ],
         ]);
     }

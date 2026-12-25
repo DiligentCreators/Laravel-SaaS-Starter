@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Branches;
 use App\Actions\Branches\CreateBranch;
 use App\Audit\AuditLogger;
 use App\Entitlements\EntitlementManager;
-use App\Enums\TeamRole;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Branches\AssignBranchMemberRequest;
 use App\Http\Requests\Branches\SaveBranchRequest;
@@ -28,7 +27,8 @@ class BranchController extends Controller
         Gate::authorize('viewAny', [Branch::class, $current_team]);
 
         $user = $request->user();
-        $canManage = $user->teamRole($current_team)?->isAtLeast(TeamRole::Admin) ?? false;
+        $canManage = $user->hasWorkspacePermission($current_team, 'branches.create')
+            || $user->hasWorkspacePermission($current_team, 'branches.edit');
 
         $branches = $current_team->branches()
             ->when(

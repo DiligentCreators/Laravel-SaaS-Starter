@@ -58,12 +58,12 @@ test('regular users cannot view email logs', function () {
     $this
         ->actingAs($user)
         ->get(route('platform.email-logs.index'))
-        ->assertForbidden();
+        ->assertNotFound();
 
     $this
         ->actingAs($user)
         ->get(route('platform.email-logs.show', $log))
-        ->assertForbidden();
+        ->assertNotFound();
 });
 
 test('guests are redirected to login from email logs', function () {

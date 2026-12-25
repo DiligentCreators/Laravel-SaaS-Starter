@@ -1,6 +1,6 @@
 import { Head, Link } from '@inertiajs/react';
 import Heading from '@/components/heading';
-import { Badge } from '@/components/ui/badge';
+import { StatusBadge } from '@/components/status-badge';
 import { Button } from '@/components/ui/button';
 import { create, index, show } from '@/routes/platform/tenants';
 
@@ -22,23 +22,23 @@ type Props = {
 export default function PlatformTenantsIndex({ tenants }: Props) {
     return (
         <>
-            <Head title="Tenants" />
+            <Head title="Workspaces" />
 
             <div className="flex h-full flex-1 flex-col gap-6 p-4">
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                     <Heading
-                        title="Tenants"
-                        description="Review teams and their lifecycle status"
+                        title="Workspaces"
+                        description="Review workspaces and their lifecycle status"
                     />
                     <Button asChild>
-                        <Link href={create()}>Create tenant</Link>
+                        <Link href={create()}>Create workspace</Link>
                     </Button>
                 </div>
 
                 <div className="space-y-3">
                     {tenants.length === 0 ? (
                         <p className="text-sm text-muted-foreground">
-                            No tenants have been created yet.
+                            No workspaces have been created yet.
                         </p>
                     ) : (
                         tenants.map((tenant) => (
@@ -51,9 +51,10 @@ export default function PlatformTenantsIndex({ tenants }: Props) {
                                         <span className="font-medium">
                                             {tenant.name}
                                         </span>
-                                        <Badge variant="secondary">
-                                            {tenant.statusLabel}
-                                        </Badge>
+                                        <StatusBadge
+                                            status={tenant.status}
+                                            label={tenant.statusLabel}
+                                        />
                                     </div>
                                     <div className="text-sm text-muted-foreground">
                                         {tenant.plan ?? 'No plan'} ·{' '}
@@ -64,7 +65,9 @@ export default function PlatformTenantsIndex({ tenants }: Props) {
                                     </div>
                                 </div>
                                 <Button variant="outline" size="sm" asChild>
-                                    <Link href={show(tenant.slug)}>View</Link>
+                                    <Link href={show({ team: tenant.slug })}>
+                                        View
+                                    </Link>
                                 </Button>
                             </div>
                         ))
@@ -78,7 +81,7 @@ export default function PlatformTenantsIndex({ tenants }: Props) {
 PlatformTenantsIndex.layout = {
     breadcrumbs: [
         {
-            title: 'Tenants',
+            title: 'Workspaces',
             href: index(),
         },
     ],

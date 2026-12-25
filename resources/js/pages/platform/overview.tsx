@@ -20,22 +20,53 @@ type Props = {
         suspendedTenants: number;
         users: number;
         enabledModules: number;
+        installedModules?: number;
+        mailHealth?: number;
+        mailSent?: number;
+        mailFailed?: number;
+        events24h?: number;
     };
     enabledModules: string[];
     recentActivity: Activity[];
+    billing: {
+        subscriptions: {
+            active: number;
+            total: number;
+            statuses: Record<string, number>;
+        };
+        invoices: {
+            total: number;
+            paid: number;
+            open: number;
+            overdue: number;
+            revenue_minor: number;
+        };
+        topPlans: Array<{ name: string; slug: string; workspaces: number }>;
+        topModules: Array<{
+            key: string;
+            name: string;
+            enabledWorkspaces: number;
+        }>;
+    };
 };
 
 export default function PlatformOverview({
     stats,
     enabledModules,
     recentActivity,
+    billing,
 }: Props) {
     const cards = [
-        { label: 'Total tenants', value: stats.tenants },
-        { label: 'Active tenants', value: stats.activeTenants },
-        { label: 'Suspended tenants', value: stats.suspendedTenants },
-        { label: 'Total users', value: stats.users },
-        { label: 'Enabled modules', value: stats.enabledModules },
+        { label: 'Workspaces', value: stats.tenants },
+        { label: 'Active', value: stats.activeTenants },
+        { label: 'Suspended', value: stats.suspendedTenants },
+        { label: 'Users', value: stats.users },
+        {
+            label: 'Modules',
+            value: `${stats.enabledModules}/${stats.installedModules ?? stats.enabledModules}`,
+        },
+        { label: 'Mail health', value: `${stats.mailHealth ?? 100}%` },
+        { label: 'Events 24h', value: stats.events24h ?? 0 },
     ];
 
     return (
@@ -50,15 +81,15 @@ export default function PlatformOverview({
                     />
                     <div className="flex flex-wrap gap-2">
                         <Button variant="outline" asChild>
-                            <Link href={tenantsIndex()}>Tenants</Link>
+                            <Link href={tenantsIndex()}>Workspaces</Link>
                         </Button>
                         <Button asChild>
-                            <Link href={create()}>Create tenant</Link>
+                            <Link href={create()}>Create workspace</Link>
                         </Button>
                     </div>
                 </div>
 
-                <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+                <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                     {cards.map((card) => (
                         <div key={card.label} className="rounded-lg border p-4">
                             <div className="text-sm text-muted-foreground">
@@ -69,6 +100,57 @@ export default function PlatformOverview({
                             </div>
                         </div>
                     ))}
+                </div>
+
+                <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                    <div className="rounded-lg border p-4">
+                        <div className="text-sm text-muted-foreground">
+                            Active subscriptions
+                        </div>
+                        <div className="mt-2 text-2xl font-semibold">
+                            {billing.subscriptions.active}
+                        </div>
+                        <div className="text-sm text-muted-foreground">
+                            {Object.entries(
+                                billing.subscriptions.statuses ?? {},
+                            )
+                                .map(([status, count]) => `${count} ${status}`)
+                                .join(' · ') || 'No statuses yet'}
+                        </div>
+                    </div>
+                    <div className="rounded-lg border p-4">
+                        <div className="text-sm text-muted-foreground">
+                            Invoices
+                        </div>
+                        <div className="mt-2 text-2xl font-semibold">
+                            {billing.invoices.total}
+                        </div>
+                        <div className="text-sm text-muted-foreground">
+                            {billing.invoices.paid} paid ·{' '}
+                            {billing.invoices.open} open ·{' '}
+                            {billing.invoices.overdue} overdue
+                        </div>
+                        <div className="text-sm text-muted-foreground">
+                            Revenue{' '}
+                            {(billing.invoices.revenue_minor / 100).toFixed(2)}
+                        </div>
+                    </div>
+                    <div className="rounded-lg border p-4">
+                        <div className="text-sm text-muted-foreground">
+                            Top plan
+                        </div>
+                        <div className="mt-2 text-2xl font-semibold">
+                            {billing.topPlans[0]?.name ?? 'None'}
+                        </div>
+                    </div>
+                    <div className="rounded-lg border p-4">
+                        <div className="text-sm text-muted-foreground">
+                            Top module
+                        </div>
+                        <div className="mt-2 text-2xl font-semibold">
+                            {billing.topModules[0]?.name ?? 'None'}
+                        </div>
+                    </div>
                 </div>
 
                 <div className="grid gap-6 lg:grid-cols-2">
