@@ -18,7 +18,7 @@ class AuditModule extends Module
 
     public function description(): string
     {
-        return 'Append-only team audit log.';
+        return 'Review recent workspace activity.';
     }
 
     public function category(): string

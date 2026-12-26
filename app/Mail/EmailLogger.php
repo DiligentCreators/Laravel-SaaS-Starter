@@ -2,6 +2,7 @@
 
 namespace App\Mail;
 
+use App\Enums\EmailLogOrigin;
 use App\Enums\EmailLogStatus;
 use App\Models\EmailLog;
 use Illuminate\Support\Facades\Context;
@@ -15,29 +16,37 @@ class EmailLogger
 {
     public const CONTEXT_KEY = 'email_log_id';
 
-    public function __construct(private EmailLogOriginResolver $originResolver) {}
+    public function __construct(
+        private EmailLogOriginResolver $originResolver,
+        private EmailBodyRedactor $redactor,
+    ) {}
 
     /**
      * Record an email before the mailer attempts delivery.
+     *
+     * @param  array<string, mixed>  $data
      */
-    public function recordSending(Email $message): void
+    public function recordSending(Email $message, array $data = []): void
     {
         if (! Schema::hasTable('email_logs') || ! Schema::hasColumn('email_logs', 'origin')) {
             return;
         }
 
-        $stamp = $this->originResolver->resolve();
+        $stamp = $this->originResolver->resolve($message, $data);
 
         if ($stamp === null) {
             return;
         }
 
         $from = $message->getFrom()[0] ?? null;
+        $workspaceMailer = Context::getHidden(WorkspaceMailSender::CONTEXT_MAILER);
 
         $log = EmailLog::query()->create([
             'team_id' => $stamp['team_id'],
             'origin' => $stamp['origin'],
-            'mailer' => (string) config('mail.default'),
+            'mailer' => is_string($workspaceMailer) && $workspaceMailer !== ''
+                ? $workspaceMailer
+                : (string) config('mail.default'),
             'status' => EmailLogStatus::Sending,
             'from_address' => $from?->getAddress(),
             'from_name' => $from?->getName() ?: null,
@@ -94,7 +103,7 @@ class EmailLogger
 
         $log->forceFill([
             'status' => EmailLogStatus::Failed,
-            'error' => Str::limit($exception->getMessage(), 2000),
+            'error' => $this->failureMessage($log, $exception),
             'failed_at' => now(),
         ])->save();
 
@@ -138,7 +147,7 @@ class EmailLogger
     }
 
     /**
-     * Store a bounded copy of an email body.
+     * Store a bounded, redacted copy of an email body.
      */
     private function body(mixed $body): ?string
     {
@@ -146,6 +155,18 @@ class EmailLogger
             return null;
         }
 
-        return Str::limit($body, 200000, '');
+        return Str::limit((string) $this->redactor->redact($body), 200000, '');
+    }
+
+    /**
+     * Hide provider banners from tenant-visible logs.
+     */
+    private function failureMessage(EmailLog $log, Throwable $exception): string
+    {
+        if ($log->origin === EmailLogOrigin::Tenant || Context::getHidden(WorkspaceMailSender::CONTEXT_MAILER)) {
+            return WorkspaceMailSender::FAILURE_MESSAGE;
+        }
+
+        return Str::limit($exception->getMessage(), 2000);
     }
 }

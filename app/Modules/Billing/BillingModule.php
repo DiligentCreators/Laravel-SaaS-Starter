@@ -18,7 +18,7 @@ class BillingModule extends Module
 
     public function description(): string
     {
-        return 'Team plans, seats, and Stripe checkout.';
+        return 'Manage plans, seats, and invoices.';
     }
 
     public function category(): string

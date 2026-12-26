@@ -8,7 +8,10 @@ use App\Http\Controllers\Domains\TenantDomainController;
 use App\Http\Controllers\EmailLogs\EmailLogController as TenantEmailLogController;
 use App\Http\Controllers\Files\StoredFileController;
 use App\Http\Controllers\Roles\RoleController;
+use App\Http\Controllers\Settings\TeamBrandingController;
+use App\Http\Controllers\Settings\TeamMailSettingController;
 use App\Http\Controllers\Settings\TeamSettingsController;
+use App\Http\Controllers\Settings\WorkspaceWebhookController;
 use App\Http\Controllers\Support\SupportRequestController;
 use App\Http\Controllers\Workspace\TeamStaffController;
 use App\Http\Controllers\Workspace\WorkspaceModuleController;
@@ -51,6 +54,26 @@ Route::middleware('module:files')->group(function () {
 Route::get('team-settings', [TeamSettingsController::class, 'edit'])->name('team-settings.edit');
 Route::patch('team-settings', [TeamSettingsController::class, 'update'])->name('team-settings.update');
 Route::patch('team-settings/theme', [TeamSettingsController::class, 'updateTheme'])->name('team-settings.theme');
+Route::post('team-settings/logo', [TeamBrandingController::class, 'store'])->name('team-settings.logo.store');
+Route::delete('team-settings/logo', [TeamBrandingController::class, 'destroy'])->name('team-settings.logo.destroy');
+Route::put('team-settings/mail', [TeamMailSettingController::class, 'update'])->name('team-settings.mail.update');
+Route::post('team-settings/mail/test', [TeamMailSettingController::class, 'test'])
+    ->middleware('throttle:mail-test')
+    ->name('team-settings.mail.test');
+Route::post('team-settings/webhooks', [WorkspaceWebhookController::class, 'store'])->name('team-settings.webhooks.store');
+Route::patch('team-settings/webhooks/{webhook}', [WorkspaceWebhookController::class, 'update'])
+    ->whereNumber('webhook')
+    ->name('team-settings.webhooks.update');
+Route::post('team-settings/webhooks/{webhook}/rotate', [WorkspaceWebhookController::class, 'rotate'])
+    ->whereNumber('webhook')
+    ->name('team-settings.webhooks.rotate');
+Route::post('team-settings/webhooks/{webhook}/test', [WorkspaceWebhookController::class, 'test'])
+    ->middleware('throttle:webhook-test')
+    ->whereNumber('webhook')
+    ->name('team-settings.webhooks.test');
+Route::delete('team-settings/webhooks/{webhook}', [WorkspaceWebhookController::class, 'destroy'])
+    ->whereNumber('webhook')
+    ->name('team-settings.webhooks.destroy');
 
 Route::middleware('module:domains')->group(function () {
     Route::post('domains', [TenantDomainController::class, 'store'])->name('domains.store');

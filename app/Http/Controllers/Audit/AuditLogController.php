@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Audit;
 
+use App\Audit\AuditActionLabels;
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\Team;
@@ -26,7 +27,9 @@ class AuditLogController extends Controller
             ->map(fn (AuditLog $log) => [
                 'id' => $log->id,
                 'action' => $log->action,
+                'actionLabel' => AuditActionLabels::label($log->action),
                 'actor' => $log->user?->name,
+                'target' => $current_team->name,
                 'createdAt' => $log->created_at?->toISOString(),
             ]);
 

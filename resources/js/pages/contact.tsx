@@ -17,7 +17,7 @@ export default function Contact() {
                     </h1>
                     <p className="text-muted-foreground">
                         Send a message to the product team. This public form is
-                        separate from tenant support requests.
+                        separate from workspace support requests.
                     </p>
                 </div>
 

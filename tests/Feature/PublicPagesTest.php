@@ -38,17 +38,24 @@ test('authenticated tenant users can view the public pages', function (string $r
     ['contact', 'contact'],
 ]);
 
-test('platform admins can view the public pages', function () {
+test('platform admins can view the public pages', function (string $route, string $component) {
     $admin = User::factory()->platformAdmin()->create();
 
     $this
         ->actingAs($admin)
-        ->get(route('privacy'))
+        ->get(route($route))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->component('privacy')
-            ->where('isPlatformAdmin', true));
-});
+            ->component($component)
+            ->where('isPlatformAdmin', true)
+            ->where('shell', 'public')
+            ->where('navigation.showWorkspaceSwitcher', false));
+})->with([
+    ['home', 'welcome'],
+    ['privacy', 'privacy'],
+    ['terms', 'terms'],
+    ['contact', 'contact'],
+]);
 
 test('public page routes are not captured by a tenant slug', function () {
     Team::factory()->create(['slug' => 'privacy']);

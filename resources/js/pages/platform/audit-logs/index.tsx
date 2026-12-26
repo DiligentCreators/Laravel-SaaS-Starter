@@ -1,9 +1,20 @@
 import { Form, Head, Link } from '@inertiajs/react';
+import { ScrollText } from 'lucide-react';
+import {
+    DataTable,
+    DataTableCell,
+    DataTableHead,
+    DataTableHeaderCell,
+    DataTableRow,
+} from '@/components/data-table';
+import { EmptyState } from '@/components/empty-state';
 import Heading from '@/components/heading';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { RelativeTime } from '@/components/relative-time';
+import { eventLabel } from '@/lib/event-labels';
 import { index } from '@/routes/platform/audit-logs';
 
 type TenantOption = {
@@ -14,11 +25,13 @@ type TenantOption = {
 type AuditLog = {
     id: number;
     action: string;
+    actionLabel?: string;
     isImpersonation: boolean;
     actor: string | null;
     actorEmail: string | null;
     tenant: string | null;
     tenantSlug: string | null;
+    target?: string | null;
     properties: Record<string, unknown>;
     createdAt: string | null;
 };
@@ -56,7 +69,7 @@ export default function PlatformAuditLogsIndex({
             <div className="flex h-full flex-1 flex-col gap-6 p-4">
                 <Heading
                     title="Audit logs"
-                    description="Search Central and tenant events, including impersonation"
+                    description="Search Central and workspace events, including impersonation"
                 />
 
                 <Form
@@ -83,20 +96,20 @@ export default function PlatformAuditLogsIndex({
                             <option value="">All actions</option>
                             {actions.map((action) => (
                                 <option key={action} value={action}>
-                                    {action}
+                                    {eventLabel(action)}
                                 </option>
                             ))}
                         </select>
                     </div>
                     <div className="grid gap-2">
-                        <Label htmlFor="tenant">Tenant</Label>
+                        <Label htmlFor="tenant">Workspace</Label>
                         <select
                             id="tenant"
                             name="tenant"
                             defaultValue={filters.tenant}
                             className="h-9 rounded-md border border-input bg-transparent px-3 text-sm"
                         >
-                            <option value="">All tenants</option>
+                            <option value="">All workspaces</option>
                             <option value="central">Central only</option>
                             {tenants.map((tenant) => (
                                 <option key={tenant.value} value={tenant.value}>
@@ -137,36 +150,67 @@ export default function PlatformAuditLogsIndex({
                     </div>
                 </Form>
 
-                <div className="space-y-3">
-                    {logs.data.length === 0 ? (
-                        <p className="text-sm text-muted-foreground">
-                            No audit events match these filters.
-                        </p>
-                    ) : (
-                        logs.data.map((log) => (
-                            <div key={log.id} className="rounded-lg border p-4">
-                                <div className="flex flex-wrap items-center gap-2">
-                                    <span className="font-medium">
-                                        {log.action}
-                                    </span>
-                                    {log.isImpersonation ? (
-                                        <Badge>Impersonation</Badge>
-                                    ) : null}
-                                    <Badge variant="secondary">
-                                        {log.tenant ?? 'Central'}
-                                    </Badge>
-                                </div>
-                                <div className="mt-1 text-sm text-muted-foreground">
-                                    {log.actor ?? 'System'}
-                                    {log.actorEmail
-                                        ? ` · ${log.actorEmail}`
-                                        : ''}
-                                    {log.createdAt ? ` · ${log.createdAt}` : ''}
-                                </div>
-                            </div>
-                        ))
-                    )}
-                </div>
+                {logs.data.length === 0 ? (
+                    <EmptyState
+                        icon={ScrollText}
+                        title="No audit events match these filters"
+                        description="Adjust the search, action, workspace, or date range."
+                    />
+                ) : (
+                    <DataTable>
+                        <DataTableHead>
+                            <tr>
+                                <DataTableHeaderCell>Time</DataTableHeaderCell>
+                                <DataTableHeaderCell>Actor</DataTableHeaderCell>
+                                <DataTableHeaderCell>
+                                    Action
+                                </DataTableHeaderCell>
+                                <DataTableHeaderCell>
+                                    Target
+                                </DataTableHeaderCell>
+                            </tr>
+                        </DataTableHead>
+                        <tbody>
+                            {logs.data.map((log) => (
+                                <DataTableRow key={log.id}>
+                                    <DataTableCell className="whitespace-nowrap">
+                                        <RelativeTime value={log.createdAt} />
+                                    </DataTableCell>
+                                    <DataTableCell>
+                                        <div>{log.actor ?? 'System'}</div>
+                                        {log.actorEmail ? (
+                                            <div className="text-xs text-muted-foreground">
+                                                {log.actorEmail}
+                                            </div>
+                                        ) : null}
+                                    </DataTableCell>
+                                    <DataTableCell>
+                                        <div
+                                            className="flex flex-wrap items-center gap-2"
+                                            title={log.action}
+                                        >
+                                            <span className="font-medium">
+                                                {eventLabel(
+                                                    log.action,
+                                                    log.actionLabel,
+                                                )}
+                                            </span>
+                                            {log.isImpersonation ? (
+                                                <Badge>Impersonation</Badge>
+                                            ) : null}
+                                            <span className="sr-only">
+                                                {log.action}
+                                            </span>
+                                        </div>
+                                    </DataTableCell>
+                                    <DataTableCell>
+                                        {log.target ?? log.tenant ?? 'Central'}
+                                    </DataTableCell>
+                                </DataTableRow>
+                            ))}
+                        </tbody>
+                    </DataTable>
+                )}
 
                 <div className="flex gap-2">
                     {logs.prev_page_url && (
@@ -185,11 +229,11 @@ export default function PlatformAuditLogsIndex({
     );
 }
 
-PlatformAuditLogsIndex.layout = {
+PlatformAuditLogsIndex.layout = () => ({
     breadcrumbs: [
         {
             title: 'Audit logs',
             href: index(),
         },
     ],
-};
+});

@@ -1,14 +1,21 @@
-import { Form, Head } from '@inertiajs/react';
+import { Form, Head, Link, usePage } from '@inertiajs/react';
 import { useMemo, useState } from 'react';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import { autoForeground } from '@/components/theme/contrast';
+import { PresetSwatches } from '@/components/theme/preset-swatches';
+import { ThemeColorRow } from '@/components/theme/theme-color-row';
 import { ThemePreview } from '@/components/theme/theme-preview';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
 import { edit, update } from '@/routes/platform/appearance';
+import { settings } from '@/routes/platform';
 import type { StoredTheme, ThemePresetOption } from '@/types/theme';
+
+type Option = {
+    value: string;
+    label: string;
+};
 
 type Props = {
     settings: {
@@ -25,60 +32,28 @@ type Props = {
     };
     embedded?: boolean;
     contrast?: unknown;
+    prefix?: string;
+    identification?: string;
+    identifications?: Option[];
 };
 
-function ColorField({
-    id,
-    name,
-    label,
-    value,
-    onChange,
-    error,
-}: {
-    id: string;
-    name: string;
-    label: string;
-    value: string;
-    onChange: (value: string) => void;
-    error?: string;
-}) {
-    return (
-        <div className="grid gap-2">
-            <Label htmlFor={id}>{label}</Label>
-            <div className="flex items-center gap-2">
-                <input
-                    aria-label={`${label} swatch`}
-                    type="color"
-                    value={/^#[0-9a-fA-F]{6}$/.test(value) ? value : '#4f46e5'}
-                    onChange={(event) => onChange(event.target.value)}
-                    className="h-9 w-10 cursor-pointer rounded border bg-transparent"
-                />
-                <Input
-                    id={id}
-                    name={name}
-                    value={value}
-                    onChange={(event) => onChange(event.target.value)}
-                    className="font-mono"
-                />
-            </div>
-            <InputError message={error} />
-        </div>
-    );
-}
-
 export default function PlatformAppearanceEdit({
-    settings,
+    settings: appearance,
     presets,
     defaults,
     cascade,
     embedded = false,
+    prefix,
+    identification,
+    identifications = [],
 }: Props) {
-    const [preset, setPreset] = useState(settings.preset);
+    const { central } = usePage().props;
+    const [preset, setPreset] = useState(appearance.preset);
     const [mode, setMode] = useState<'light' | 'dark'>('light');
-    const [light, setLight] = useState(settings.light);
-    const [dark, setDark] = useState(settings.dark);
+    const [light, setLight] = useState(appearance.light);
+    const [dark, setDark] = useState(appearance.dark);
     const [allowOverride, setAllowOverride] = useState(
-        settings.allow_workspace_theme_override,
+        appearance.allow_workspace_theme_override,
     );
 
     const tokens = mode === 'light' ? light : dark;
@@ -87,6 +62,12 @@ export default function PlatformAppearanceEdit({
         () => liveContrast.color,
         [liveContrast.color],
     );
+    const routingLabel =
+        identifications.find((item) => item.value === identification)?.label ??
+        identification ??
+        'Path slug';
+    const origin = central?.url ? new URL(central.url).origin : '';
+    const prefixValue = prefix ?? central?.prefix ?? 'platform';
 
     const applyPreset = (value: string) => {
         const selected = presets.find((item) => item.value === value);
@@ -128,41 +109,54 @@ export default function PlatformAppearanceEdit({
 
                 <Form
                     {...update.form()}
-                    className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]"
+                    className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]"
                 >
                     {({ errors, processing }) => (
                         <>
-                            <div className="flex flex-col gap-6 rounded-lg border p-4">
-                                <Heading
-                                    variant="small"
-                                    title="Global theme"
-                                    description="Applies to every workspace that inherits the Central default"
-                                />
-
-                                <div className="flex flex-wrap gap-2">
-                                    {presets.map((option) => (
+                            <div className="flex flex-col gap-5 rounded-xl border p-5">
+                                <div className="flex items-start justify-between gap-3">
+                                    <Heading
+                                        variant="small"
+                                        title="Global theme"
+                                        description="Applies to every workspace that inherits the Central default"
+                                    />
+                                    <div className="flex rounded-lg border p-0.5">
                                         <button
-                                            key={option.value}
                                             type="button"
-                                            onClick={() =>
-                                                applyPreset(option.value)
-                                            }
-                                            className={`rounded-md border px-3 py-1 text-sm ${
-                                                preset === option.value
-                                                    ? 'border-primary'
-                                                    : ''
+                                            onClick={() => setMode('light')}
+                                            className={`rounded-md px-3 py-1 text-sm ${
+                                                mode === 'light'
+                                                    ? 'bg-muted font-medium'
+                                                    : 'text-muted-foreground'
                                             }`}
                                         >
-                                            <span
-                                                className="mr-2 inline-block size-2 rounded-full"
-                                                style={{
-                                                    backgroundColor:
-                                                        option.primary,
-                                                }}
-                                            />
-                                            {option.label}
+                                            Light
                                         </button>
-                                    ))}
+                                        <button
+                                            type="button"
+                                            onClick={() => setMode('dark')}
+                                            className={`rounded-md px-3 py-1 text-sm ${
+                                                mode === 'dark'
+                                                    ? 'bg-muted font-medium'
+                                                    : 'text-muted-foreground'
+                                            }`}
+                                        >
+                                            Dark
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div className="space-y-2">
+                                    <div className="text-sm font-medium">
+                                        Presets
+                                    </div>
+                                    <PresetSwatches
+                                        presets={presets}
+                                        value={preset}
+                                        onSelect={(option) =>
+                                            applyPreset(option.value)
+                                        }
+                                    />
                                 </div>
                                 <input
                                     type="hidden"
@@ -171,36 +165,9 @@ export default function PlatformAppearanceEdit({
                                 />
                                 <InputError message={errors.preset} />
 
-                                <div className="flex gap-2">
-                                    <Button
-                                        type="button"
-                                        size="sm"
-                                        variant={
-                                            mode === 'light'
-                                                ? 'default'
-                                                : 'outline'
-                                        }
-                                        onClick={() => setMode('light')}
-                                    >
-                                        Light
-                                    </Button>
-                                    <Button
-                                        type="button"
-                                        size="sm"
-                                        variant={
-                                            mode === 'dark'
-                                                ? 'default'
-                                                : 'outline'
-                                        }
-                                        onClick={() => setMode('dark')}
-                                    >
-                                        Dark
-                                    </Button>
-                                </div>
-
                                 {mode === 'light' ? (
-                                    <div className="grid gap-4 sm:grid-cols-2">
-                                        <ColorField
+                                    <div className="grid gap-3">
+                                        <ThemeColorRow
                                             id="light_primary"
                                             name="light_primary"
                                             label="Primary"
@@ -213,7 +180,7 @@ export default function PlatformAppearanceEdit({
                                             }
                                             error={errors.light_primary}
                                         />
-                                        <ColorField
+                                        <ThemeColorRow
                                             id="light_accent"
                                             name="light_accent"
                                             label="Accent"
@@ -226,7 +193,7 @@ export default function PlatformAppearanceEdit({
                                             }
                                             error={errors.light_accent}
                                         />
-                                        <ColorField
+                                        <ThemeColorRow
                                             id="light_canvas"
                                             name="light_canvas"
                                             label="Canvas"
@@ -239,7 +206,7 @@ export default function PlatformAppearanceEdit({
                                             }
                                             error={errors.light_canvas}
                                         />
-                                        <ColorField
+                                        <ThemeColorRow
                                             id="light_sidebar"
                                             name="light_sidebar"
                                             label="Sidebar"
@@ -254,8 +221,8 @@ export default function PlatformAppearanceEdit({
                                         />
                                     </div>
                                 ) : (
-                                    <div className="grid gap-4 sm:grid-cols-2">
-                                        <ColorField
+                                    <div className="grid gap-3">
+                                        <ThemeColorRow
                                             id="dark_primary"
                                             name="dark_primary"
                                             label="Primary"
@@ -268,7 +235,7 @@ export default function PlatformAppearanceEdit({
                                             }
                                             error={errors.dark_primary}
                                         />
-                                        <ColorField
+                                        <ThemeColorRow
                                             id="dark_accent"
                                             name="dark_accent"
                                             label="Accent"
@@ -281,7 +248,7 @@ export default function PlatformAppearanceEdit({
                                             }
                                             error={errors.dark_accent}
                                         />
-                                        <ColorField
+                                        <ThemeColorRow
                                             id="dark_canvas"
                                             name="dark_canvas"
                                             label="Canvas"
@@ -294,7 +261,7 @@ export default function PlatformAppearanceEdit({
                                             }
                                             error={errors.dark_canvas}
                                         />
-                                        <ColorField
+                                        <ThemeColorRow
                                             id="dark_sidebar"
                                             name="dark_sidebar"
                                             label="Sidebar"
@@ -358,39 +325,58 @@ export default function PlatformAppearanceEdit({
                                     </>
                                 )}
 
-                                <label className="flex items-center gap-2 text-sm">
-                                    <input
-                                        type="checkbox"
-                                        name="allow_workspace_theme_override"
-                                        value="1"
+                                <div className="flex items-center justify-between gap-3 rounded-lg border p-3">
+                                    <div>
+                                        <div className="text-sm font-medium">
+                                            Allow workspaces to use their own
+                                            theme
+                                        </div>
+                                        <p className="text-sm text-muted-foreground">
+                                            {cascade.custom} workspace
+                                            {cascade.custom === 1
+                                                ? ''
+                                                : 's'}{' '}
+                                            currently use a custom theme.
+                                        </p>
+                                    </div>
+                                    <Switch
                                         checked={allowOverride}
-                                        onChange={(event) =>
-                                            setAllowOverride(
-                                                event.target.checked,
-                                            )
-                                        }
+                                        onCheckedChange={setAllowOverride}
+                                        aria-label="Allow workspaces to use their own theme"
                                     />
-                                    Allow workspaces to use their own theme
-                                </label>
-                                {!allowOverride && (
-                                    <input
-                                        type="hidden"
-                                        name="allow_workspace_theme_override"
-                                        value="0"
-                                    />
-                                )}
+                                </div>
+                                <input
+                                    type="hidden"
+                                    name="allow_workspace_theme_override"
+                                    value={allowOverride ? '1' : '0'}
+                                />
 
-                                <p className="text-sm">
-                                    Contrast:{' '}
-                                    {liveContrast.color === '#ffffff'
-                                        ? 'white'
-                                        : 'dark'}{' '}
-                                    on primary {liveContrast.ratio.toFixed(1)}:1{' '}
-                                    {liveContrast.passes ? 'Pass' : 'Fail'}
-                                    {liveContrast.adjusted
-                                        ? ' · Adjusted for readability'
-                                        : ''}
-                                </p>
+                                <div className="flex flex-wrap items-center gap-2 text-sm">
+                                    <span>
+                                        Contrast: white on Primary{' '}
+                                        {liveContrast.ratio.toFixed(1)}:1
+                                    </span>
+                                    <span
+                                        className={`rounded-full border px-2 py-0.5 text-xs font-medium ${
+                                            liveContrast.passes
+                                                ? 'border-success/30 bg-success/10 text-success'
+                                                : 'border-danger/30 bg-danger/10 text-danger'
+                                        }`}
+                                    >
+                                        {liveContrast.passes
+                                            ? 'Pass AA'
+                                            : 'Fail'}
+                                    </span>
+                                    <span className="font-mono text-muted-foreground">
+                                        Auto foreground{' '}
+                                        {liveContrast.color.toUpperCase()}
+                                    </span>
+                                    {liveContrast.adjusted ? (
+                                        <span className="text-muted-foreground">
+                                            Adjusted for readability
+                                        </span>
+                                    ) : null}
+                                </div>
 
                                 <div className="flex gap-2">
                                     <Button
@@ -398,7 +384,7 @@ export default function PlatformAppearanceEdit({
                                         variant="outline"
                                         onClick={reset}
                                     >
-                                        Reset
+                                        Reset to defaults
                                     </Button>
                                     <Button disabled={processing}>
                                         Save changes
@@ -406,7 +392,7 @@ export default function PlatformAppearanceEdit({
                                 </div>
                             </div>
 
-                            <div className="space-y-4 rounded-lg border p-4">
+                            <div className="space-y-4 rounded-xl border p-5">
                                 <Heading
                                     variant="small"
                                     title="Live cascade preview"
@@ -419,24 +405,113 @@ export default function PlatformAppearanceEdit({
                                     sidebar={tokens.sidebar}
                                     foreground={previewForeground}
                                 />
-                                <p className="text-sm text-muted-foreground">
-                                    {cascade.inherit} inherit Central default ·{' '}
-                                    {cascade.custom} use a custom theme
-                                </p>
+                                <div className="space-y-2 text-sm">
+                                    <div className="flex items-center justify-between">
+                                        <span className="flex items-center gap-2">
+                                            <span className="size-2 rounded-full bg-primary" />
+                                            {cascade.inherit} inherit Central
+                                            default
+                                        </span>
+                                        <span className="tabular-nums">
+                                            {cascade.inherit}
+                                        </span>
+                                    </div>
+                                    <div className="flex items-center justify-between">
+                                        <span className="flex items-center gap-2">
+                                            <span className="size-2 rounded-full bg-amber-500" />
+                                            {cascade.custom} use a custom theme
+                                        </span>
+                                        <span className="tabular-nums">
+                                            {cascade.custom}
+                                        </span>
+                                    </div>
+                                    <p className="text-muted-foreground">
+                                        Central Admin keeps a neutral identity
+                                        chrome, so it is never confused with a
+                                        workspace.
+                                    </p>
+                                </div>
                             </div>
                         </>
                     )}
                 </Form>
+
+                {embedded ? (
+                    <div className="grid gap-4 lg:grid-cols-2">
+                        <div className="rounded-xl border p-5">
+                            <div className="flex items-start justify-between gap-3">
+                                <Heading
+                                    variant="small"
+                                    title="Central URL Prefix"
+                                    description="Where the Central Admin area lives."
+                                />
+                                <Link
+                                    href={settings.url(undefined, {
+                                        query: { tab: 'general' },
+                                    })}
+                                    className="text-sm font-medium text-primary"
+                                >
+                                    Edit in General
+                                </Link>
+                            </div>
+                            <dl className="mt-4 grid gap-3 text-sm">
+                                <div>
+                                    <dt className="text-muted-foreground">
+                                        Central URL prefix
+                                    </dt>
+                                    <dd className="font-mono">
+                                        {origin}/{prefixValue}
+                                    </dd>
+                                </div>
+                                <div>
+                                    <dt className="text-muted-foreground">
+                                        Live preview
+                                    </dt>
+                                    <dd className="font-mono">
+                                        {origin}/{prefixValue}
+                                    </dd>
+                                </div>
+                            </dl>
+                        </div>
+                        <div className="rounded-xl border p-5">
+                            <div className="flex items-start justify-between gap-3">
+                                <Heading
+                                    variant="small"
+                                    title="Workspace Routing Mode"
+                                    description="How workspace URLs are formed."
+                                />
+                                <Link
+                                    href={settings.url(undefined, {
+                                        query: { tab: 'routing' },
+                                    })}
+                                    className="text-sm font-medium text-primary"
+                                >
+                                    Edit in Routing
+                                </Link>
+                            </div>
+                            <p className="mt-4 text-sm font-medium">
+                                {routingLabel}
+                            </p>
+                            <p className="mt-1 font-mono text-sm text-muted-foreground">
+                                {identification === 'subdomain'
+                                    ? `acme.${origin.replace(/^https?:\/\//, '')}`
+                                    : identification === 'path_prefixed'
+                                      ? `${origin}/t/acme`
+                                      : `${origin}/acme`}
+                            </p>
+                        </div>
+                    </div>
+                ) : null}
             </div>
         </>
     );
 }
 
-PlatformAppearanceEdit.layout = {
+PlatformAppearanceEdit.layout = () => ({
     breadcrumbs: [
         {
             title: 'Appearance',
             href: edit(),
         },
     ],
-};
+});

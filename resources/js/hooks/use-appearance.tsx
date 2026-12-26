@@ -93,10 +93,21 @@ export function useAppearance(): UseAppearanceReturn {
         () => currentAppearance,
         () => 'system',
     );
+    const systemPrefersDark = useSyncExternalStore(
+        (callback) => {
+            const query = mediaQuery();
+            query?.addEventListener('change', callback);
 
-    const resolvedAppearance: ResolvedAppearance = isDarkMode(appearance)
-        ? 'dark'
-        : 'light';
+            return () => query?.removeEventListener('change', callback);
+        },
+        () => prefersDark(),
+        () => false,
+    );
+
+    const resolvedAppearance: ResolvedAppearance =
+        appearance === 'dark' || (appearance === 'system' && systemPrefersDark)
+            ? 'dark'
+            : 'light';
 
     const updateAppearance = (mode: Appearance): void => {
         currentAppearance = mode;

@@ -47,6 +47,10 @@ use Illuminate\Support\Carbon;
  * @property bool $demo_enabled
  * @property array<string, mixed>|null $theme
  * @property bool $allow_workspace_theme_override
+ * @property bool $allow_workspace_mail_override
+ * @property string|null $logo_light_path
+ * @property string|null $logo_dark_path
+ * @property string|null $favicon_path
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
@@ -84,6 +88,10 @@ use Illuminate\Support\Carbon;
     'demo_enabled',
     'theme',
     'allow_workspace_theme_override',
+    'allow_workspace_mail_override',
+    'logo_light_path',
+    'logo_dark_path',
+    'favicon_path',
 ])]
 #[Hidden([
     'google_client_secret',
@@ -108,6 +116,7 @@ class ProductSetting extends Model
         'workspace_price_minor' => 0,
         'billing_currency' => 'usd',
         'allow_workspace_theme_override' => true,
+        'allow_workspace_mail_override' => false,
     ];
 
     /**
@@ -134,6 +143,7 @@ class ProductSetting extends Model
             'module_prices' => 'array',
             'theme' => 'array',
             'allow_workspace_theme_override' => 'boolean',
+            'allow_workspace_mail_override' => 'boolean',
         ];
     }
 

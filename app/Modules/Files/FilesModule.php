@@ -18,7 +18,7 @@ class FilesModule extends Module
 
     public function description(): string
     {
-        return 'Private tenant file storage.';
+        return 'Store and share private workspace files.';
     }
 
     public function category(): string

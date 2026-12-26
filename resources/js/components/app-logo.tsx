@@ -1,20 +1,41 @@
 import { usePage } from '@inertiajs/react';
+import { ProductMark } from '@/components/product-mark';
+import { useAppearance } from '@/hooks/use-appearance';
+import { cn } from '@/lib/utils';
 
-import AppLogoIcon from '@/components/app-logo-icon';
-
-export default function AppLogo() {
-    const { name } = usePage().props;
+export default function AppLogo({
+    showName = true,
+    className,
+    markClassName,
+}: {
+    showName?: boolean;
+    className?: string;
+    markClassName?: string;
+}) {
+    const { name, app } = usePage().props;
+    const { resolvedAppearance } = useAppearance();
+    const logoUrl =
+        resolvedAppearance === 'dark'
+            ? (app?.logoDarkUrl ?? app?.logoUrl)
+            : app?.logoUrl;
 
     return (
-        <>
-            <div className="flex aspect-square size-8 items-center justify-center rounded-md bg-sidebar-primary text-sidebar-primary-foreground">
-                <AppLogoIcon className="size-5 fill-current text-white dark:text-black" />
-            </div>
-            <div className="ml-1 grid flex-1 text-left text-sm">
-                <span className="mb-0.5 truncate leading-tight font-semibold">
-                    {name}
-                </span>
-            </div>
-        </>
+        <span className={cn('flex min-w-0 items-center gap-2', className)}>
+            {logoUrl ? (
+                <img
+                    src={logoUrl}
+                    alt=""
+                    className={cn(
+                        'size-8 shrink-0 rounded-md object-contain',
+                        markClassName,
+                    )}
+                />
+            ) : (
+                <ProductMark className={markClassName} />
+            )}
+            {showName ? (
+                <span className="truncate text-sm font-semibold">{name}</span>
+            ) : null}
+        </span>
     );
 }

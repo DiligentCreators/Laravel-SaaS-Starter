@@ -18,7 +18,7 @@ class SocialiteModule extends Module
 
     public function description(): string
     {
-        return 'Google and GitHub sign-in.';
+        return 'Let members sign in with Google or GitHub.';
     }
 
     public function category(): string

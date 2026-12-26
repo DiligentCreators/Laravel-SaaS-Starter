@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Branding\BrandAssetUrls;
 use App\Theme\ThemeCss;
 use App\Theme\ThemeResolver;
 use Closure;
@@ -20,6 +21,7 @@ class HandleAppearance
     {
         View::share('appearance', $request->cookie('appearance') ?? 'system');
         View::share('brandThemeCss', app(ThemeCss::class)->render(app(ThemeResolver::class)->resolve($request)));
+        View::share('faviconUrl', app(BrandAssetUrls::class)->faviconHref());
 
         return $next($request);
     }

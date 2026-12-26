@@ -133,8 +133,8 @@ class UpdateProductSettingRequest extends FormRequest
     {
         return [
             'product_name.required' => 'Enter the product name.',
-            'identification.required' => 'Choose a tenant identification mode.',
-            'identification.enum' => 'Choose a supported tenant identification mode.',
+            'identification.required' => 'Choose a workspace routing mode.',
+            'identification.enum' => 'Choose a supported workspace routing mode.',
             'central_domain.required' => 'Enter the central domain.',
             'domain_verification_prefix.required' => 'Enter the domain verification prefix.',
             'support_address.email' => 'Enter a valid support email address.',
@@ -168,7 +168,7 @@ class UpdateProductSettingRequest extends FormRequest
                 $nextMode = (string) $this->input('identification', $currentMode);
 
                 if ($nextMode !== $currentMode && $this->string('confirm_routing')->toString() !== 'SWITCH') {
-                    $validator->errors()->add('confirm_routing', __('Type SWITCH to confirm the tenant routing mode change.'));
+                    $validator->errors()->add('confirm_routing', __('Type SWITCH to confirm the workspace routing mode change.'));
                 }
             },
         ];

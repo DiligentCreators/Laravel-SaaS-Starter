@@ -1,68 +1,20 @@
 import { Link } from '@inertiajs/react';
-import {
-    Building2,
-    LayoutDashboard,
-    Mail,
-    Puzzle,
-    ScrollText,
-    Settings,
-    Shield,
-} from 'lucide-react';
+import { Shield } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { NavMain } from '@/components/nav-main';
-import { NavUser } from '@/components/nav-user';
 import {
     Sidebar,
     SidebarContent,
-    SidebarFooter,
     SidebarHeader,
     SidebarMenu,
     SidebarMenuButton,
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
-import { overview, settings as settingsIndex } from '@/routes/platform';
-import { index as auditLogsIndex } from '@/routes/platform/audit-logs';
-import { index as emailLogsIndex } from '@/routes/platform/email-logs';
-import { index as modulesIndex } from '@/routes/platform/modules';
-import { index as tenantsIndex } from '@/routes/platform/tenants';
-import type { NavItem } from '@/types';
+import { useShellNav } from '@/hooks/use-shell-nav';
+import { overview } from '@/routes/platform';
 
 export function PlatformSidebar() {
-    const platformItems: NavItem[] = [
-        {
-            title: 'Overview',
-            href: overview(),
-            icon: LayoutDashboard,
-        },
-        {
-            title: 'Workspaces',
-            href: tenantsIndex(),
-            icon: Building2,
-        },
-        {
-            title: 'Modules',
-            href: modulesIndex(),
-            icon: Puzzle,
-        },
-        {
-            title: 'Platform Settings',
-            href: settingsIndex(),
-            icon: Settings,
-        },
-    ];
-
-    const operationsItems: NavItem[] = [
-        {
-            title: 'Central Email Logs',
-            href: emailLogsIndex(),
-            icon: Mail,
-        },
-        {
-            title: 'Audit Logs',
-            href: auditLogsIndex(),
-            icon: ScrollText,
-        },
-    ];
+    const groups = useShellNav();
 
     return (
         <Sidebar collapsible="icon" variant="inset">
@@ -77,21 +29,29 @@ export function PlatformSidebar() {
                     </SidebarMenuItem>
                 </SidebarMenu>
                 <div className="px-2 pb-1 group-data-[collapsible=icon]:px-0">
-                    <span className="inline-flex items-center gap-1 rounded-full bg-[var(--central-accent-soft)] px-2 py-0.5 text-[11px] font-semibold tracking-[0.06em] text-[var(--central-accent-text)] uppercase group-data-[collapsible=icon]:hidden">
+                    <span className="inline-flex items-center gap-1.5 rounded-md bg-[var(--central-badge-bg)] px-2 py-0.5 text-[11px] font-semibold tracking-[0.06em] text-[var(--central-badge-fg)] uppercase group-data-[collapsible=icon]:hidden">
                         <Shield className="size-3" />
                         Central Admin
+                        <span className="size-1.5 rounded-full bg-[var(--central-badge-dot)]" />
+                    </span>
+                    <span
+                        className="hidden size-8 items-center justify-center rounded-md bg-[var(--central-badge-bg)] text-[var(--central-badge-fg)] group-data-[collapsible=icon]:flex"
+                        title="Central Admin"
+                    >
+                        <Shield className="size-4" />
                     </span>
                 </div>
             </SidebarHeader>
 
             <SidebarContent>
-                <NavMain items={platformItems} label="Platform" />
-                <NavMain items={operationsItems} label="Operations" />
+                {groups.map((group) => (
+                    <NavMain
+                        key={group.label}
+                        items={group.items}
+                        label={group.label}
+                    />
+                ))}
             </SidebarContent>
-
-            <SidebarFooter>
-                <NavUser />
-            </SidebarFooter>
         </Sidebar>
     );
 }

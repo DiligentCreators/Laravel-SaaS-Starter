@@ -2,6 +2,7 @@
 
 namespace App\Concerns;
 
+use App\Branding\BrandAssetUrls;
 use App\Data\TeamPermissions;
 use App\Data\UserTeam;
 use App\Enums\TeamPermission;
@@ -165,6 +166,7 @@ trait HasTeams
             roleLabel: $role?->label(),
             isCurrent: $this->isCurrentTeam($team),
             accentColor: app(ThemeResolver::class)->accentFor($team),
+            logoUrl: app(BrandAssetUrls::class)->workspaceLogoUrl($team),
         );
     }
 

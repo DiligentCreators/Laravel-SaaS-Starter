@@ -18,7 +18,7 @@ class ApiModule extends Module
 
     public function description(): string
     {
-        return 'Versioned Sanctum API tokens.';
+        return 'Create and manage API tokens for signed-in access.';
     }
 
     public function category(): string

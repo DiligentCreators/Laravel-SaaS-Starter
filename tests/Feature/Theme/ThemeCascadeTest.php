@@ -97,7 +97,10 @@ test('custom workspaces keep their colors when central changes', function () {
             'light_primary' => '#059669',
             'light_accent' => '#0ea5e9',
         ])
-        ->assertRedirect(route('team-settings.edit', $team));
+        ->assertRedirect(route('team-settings.edit', [
+            'current_team' => $team,
+            'tab' => 'appearance',
+        ]));
 
     $this
         ->actingAs($admin)
@@ -137,7 +140,7 @@ test('workspace themes stay isolated from each other', function () {
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->where('theme.source', 'central')
-            ->where('theme.light.primary', '#4f46e5'));
+            ->where('theme.light.primary', '#df163e'));
 });
 
 test('disabling overrides falls back to central and re-enabling restores custom themes', function () {
@@ -380,5 +383,5 @@ test('central shell pages keep the central theme even for platform admins with a
 test('theme resolver uses app defaults when no product settings exist', function () {
     $resolved = app(ThemeResolver::class)->centralTheme();
 
-    expect($resolved['light']['primary'])->toBe('#4f46e5');
+    expect($resolved['light']['primary'])->toBe('#df163e');
 });

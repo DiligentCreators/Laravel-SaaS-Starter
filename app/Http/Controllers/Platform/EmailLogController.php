@@ -65,6 +65,7 @@ class EmailLogController extends Controller
                 'to' => collect($log->to)->pluck('address')->implode(', '),
                 'subject' => $log->subject,
                 'createdAt' => $log->created_at?->toIso8601String(),
+                'sentAt' => ($log->sent_at ?? $log->created_at)?->toIso8601String(),
             ]);
 
         return Inertia::render('platform/email-logs/index', [

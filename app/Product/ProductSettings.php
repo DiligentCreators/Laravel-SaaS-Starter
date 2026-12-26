@@ -2,6 +2,7 @@
 
 namespace App\Product;
 
+use App\Branding\BrandAssetUrls;
 use App\Enums\TenantIdentification;
 use App\Models\ProductSetting;
 use App\Modules\ModuleRegistry;
@@ -85,6 +86,10 @@ class ProductSettings
                 'reverb_port' => (int) config('broadcasting.connections.reverb.options.port', 8080),
                 'reverb_scheme' => config('broadcasting.connections.reverb.options.scheme', 'http'),
                 'demo_enabled' => (bool) config('demo.enabled', false),
+                'allow_workspace_mail_override' => false,
+                'logo_light_url' => null,
+                'logo_dark_url' => null,
+                'favicon_url' => null,
             ];
         }
 
@@ -120,6 +125,12 @@ class ProductSettings
             'reverb_port' => $settings->reverb_port,
             'reverb_scheme' => $settings->reverb_scheme,
             'demo_enabled' => $settings->demo_enabled,
+            'allow_workspace_mail_override' => (bool) $settings->allow_workspace_mail_override,
+            'logo_light_url' => app(BrandAssetUrls::class)->shared()['logoUrl'],
+            'logo_dark_url' => app(BrandAssetUrls::class)->shared()['logoDarkUrl'],
+            'favicon_url' => filled($settings->favicon_path)
+                ? app(BrandAssetUrls::class)->shared()['faviconUrl']
+                : null,
         ];
     }
 
@@ -205,7 +216,9 @@ class ProductSettings
     {
         return ! array_key_exists('central_prefix', $attributes)
             || ! array_key_exists('billing_mode', $attributes)
-            || ! array_key_exists('allow_workspace_theme_override', $attributes);
+            || ! array_key_exists('allow_workspace_theme_override', $attributes)
+            || ! array_key_exists('logo_light_path', $attributes)
+            || ! array_key_exists('allow_workspace_mail_override', $attributes);
     }
 
     /**

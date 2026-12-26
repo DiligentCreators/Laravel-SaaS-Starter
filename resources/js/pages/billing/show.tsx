@@ -198,11 +198,11 @@ export default function BillingShow({
     );
 }
 
-BillingShow.layout = {
+BillingShow.layout = () => ({
     breadcrumbs: [
         {
             title: 'Billing',
             href: billingShow(),
         },
     ],
-};
+});

@@ -3,8 +3,11 @@
 namespace App\Http\Controllers\Platform;
 
 use App\Actions\Platform\CreateTenant;
+use App\Audit\AuditActionLabels;
 use App\Audit\AuditLogger;
+use App\Branding\BrandAssetUrls;
 use App\Entitlements\EntitlementManager;
+use App\Enums\TeamRole;
 use App\Enums\TenantStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Platform\StoreTenantRequest;
@@ -14,7 +17,10 @@ use App\Models\Membership;
 use App\Models\Team;
 use App\Models\User;
 use App\Modules\ModuleManager;
+use App\Routing\TenantUrl;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -24,31 +30,80 @@ class TenantController extends Controller
         private EntitlementManager $entitlements,
         private AuditLogger $auditLogger,
         private ModuleManager $modules,
+        private TenantUrl $tenantUrl,
+        private BrandAssetUrls $brandAssets,
     ) {}
 
     /**
      * Display the platform tenant directory.
      */
-    public function index(): Response
+    public function index(Request $request): Response
     {
+        $filters = $request->validate([
+            'q' => ['nullable', 'string', 'max:255'],
+            'status' => ['nullable', 'string', Rule::enum(TenantStatus::class)],
+        ]);
+
+        $search = $filters['q'] ?? null;
+        $status = $filters['status'] ?? null;
+
         $tenants = Team::query()
             ->with('plan')
             ->withCount('members')
+            ->with(['members' => fn ($query) => $query->where('team_members.role', TeamRole::Owner->value)])
+            ->when($search, function ($query, string $search): void {
+                $query->where(function ($query) use ($search): void {
+                    $query->where('name', 'like', '%'.$search.'%')
+                        ->orWhere('slug', 'like', '%'.$search.'%')
+                        ->orWhereHas('members', function ($query) use ($search): void {
+                            $query->where('team_members.role', TeamRole::Owner->value)
+                                ->where('email', 'like', '%'.$search.'%');
+                        });
+                });
+            })
+            ->when($status, fn ($query, string $status) => $query->where('status', $status))
             ->orderBy('name')
-            ->get()
-            ->map(fn (Team $team) => [
-                'id' => $team->id,
-                'name' => $team->name,
-                'slug' => $team->slug,
-                'status' => $team->status->value,
-                'statusLabel' => $team->status->label(),
-                'isPersonal' => $team->is_personal,
-                'plan' => $team->plan?->name,
-                'membersCount' => $team->members_count,
-            ]);
+            ->paginate(25)
+            ->withQueryString()
+            ->through(function (Team $team) {
+                $owner = $team->members->first();
+
+                return [
+                    'id' => $team->id,
+                    'name' => $team->name,
+                    'slug' => $team->slug,
+                    'status' => $team->status->value,
+                    'statusLabel' => $team->status->label(),
+                    'isPersonal' => $team->is_personal,
+                    'plan' => $team->plan?->name,
+                    'membersCount' => $team->members_count,
+                    'ownerEmail' => $owner?->email,
+                    'url' => $this->tenantUrl->to($team, ''),
+                    'createdAt' => $team->created_at?->toIso8601String(),
+                    'modules' => collect($this->modules->workspaceModuleState($team))
+                        ->filter(fn (array $module) => $module['enabled'])
+                        ->map(fn (array $module) => [
+                            'key' => $module['key'],
+                            'name' => $module['name'],
+                        ])
+                        ->values(),
+                    'impersonateUserId' => $owner instanceof User && ! $owner->isPlatformAdmin()
+                        ? $owner->id
+                        : null,
+                    'logoUrl' => $this->brandAssets->workspaceLogoUrl($team),
+                ];
+            });
 
         return Inertia::render('platform/tenants/index', [
             'tenants' => $tenants,
+            'filters' => [
+                'q' => $search ?? '',
+                'status' => $status ?? '',
+            ],
+            'statuses' => collect(TenantStatus::cases())->map(fn (TenantStatus $status) => [
+                'value' => $status->value,
+                'label' => $status->label(),
+            ])->values(),
         ]);
     }
 
@@ -91,6 +146,10 @@ class TenantController extends Controller
     public function show(Team $team): Response
     {
         $plan = $this->entitlements->plan($team);
+        $owner = $team->owner();
+        $enabledModules = collect($this->modules->workspaceModuleState($team))
+            ->filter(fn (array $module) => $module['enabled'])
+            ->count();
 
         return Inertia::render('platform/tenants/show', [
             'tenant' => [
@@ -102,6 +161,15 @@ class TenantController extends Controller
                 'isPersonal' => $team->is_personal,
                 'timezone' => $team->timezone,
                 'locale' => $team->locale,
+                'url' => $this->tenantUrl->to($team, ''),
+                'createdAt' => $team->created_at?->toIso8601String(),
+                'logoUrl' => $this->brandAssets->workspaceLogoUrl($team),
+                'membersCount' => $team->members()->count(),
+                'enabledModulesCount' => $enabledModules,
+                'owner' => $owner instanceof User ? [
+                    'name' => $owner->name,
+                    'email' => $owner->email,
+                ] : null,
             ],
             'plan' => $plan === null ? null : [
                 'name' => $plan->name,
@@ -137,6 +205,7 @@ class TenantController extends Controller
                 ->map(fn (AuditLog $log) => [
                     'id' => $log->id,
                     'action' => $log->action,
+                    'actionLabel' => AuditActionLabels::label($log->action),
                     'actor' => $log->user?->name,
                     'createdAt' => $log->created_at?->toIso8601String(),
                 ]),

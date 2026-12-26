@@ -2,6 +2,10 @@ import { Head } from '@inertiajs/react';
 import type { ComponentProps } from 'react';
 import Heading from '@/components/heading';
 import { PageTabs } from '@/components/page-tabs';
+import {
+    PlatformKpiStrip,
+    type PlatformKpis,
+} from '@/components/platform-kpi-strip';
 import PlatformAppearanceEdit from '@/pages/platform/appearance/edit';
 import PlatformBillingIndex from '@/pages/platform/billing/index';
 import PlatformMailEdit from '@/pages/platform/mail/edit';
@@ -14,6 +18,7 @@ type TabId = 'general' | 'appearance' | 'routing' | 'mail' | 'billing' | 'push';
 
 type Props = {
     tab: TabId;
+    kpis?: PlatformKpis;
     product: ComponentProps<typeof PlatformProductEdit>;
     appearance: {
         settings: {
@@ -34,11 +39,7 @@ type Props = {
         };
     };
     mail: ComponentProps<typeof PlatformMailEdit>;
-    billing: Omit<ComponentProps<typeof PlatformBillingIndex>, 'analytics'> & {
-        analytics:
-            | ComponentProps<typeof PlatformBillingIndex>['analytics']
-            | null;
-    };
+    billing: ComponentProps<typeof PlatformBillingIndex>;
     push: ComponentProps<typeof PlatformWebPushEdit>;
 };
 
@@ -53,6 +54,7 @@ const TABS: { id: TabId; label: string }[] = [
 
 export default function PlatformSettingsIndex({
     tab,
+    kpis,
     product,
     appearance,
     mail,
@@ -72,8 +74,10 @@ export default function PlatformSettingsIndex({
             <div className="flex h-full flex-1 flex-col gap-6 p-4">
                 <Heading
                     title="Platform Settings"
-                    description="Configure product identity, appearance, routing, mail, billing, and browser push from one hub"
+                    description="Configure platform-wide defaults for every workspace."
                 />
+
+                {kpis ? <PlatformKpiStrip kpis={kpis} /> : null}
 
                 <PageTabs tabs={tabs} active={tab} />
 
@@ -92,15 +96,20 @@ export default function PlatformSettingsIndex({
                     />
                 ) : null}
                 {tab === 'appearance' ? (
-                    <PlatformAppearanceEdit {...appearance} embedded />
+                    <PlatformAppearanceEdit
+                        {...appearance}
+                        embedded
+                        prefix={product.settings.central_prefix}
+                        identification={product.settings.identification}
+                        identifications={product.identifications}
+                    />
                 ) : null}
                 {tab === 'mail' ? (
                     <PlatformMailEdit {...mail} embedded />
                 ) : null}
-                {tab === 'billing' && billing.analytics ? (
+                {tab === 'billing' ? (
                     <PlatformBillingIndex
                         {...billing}
-                        analytics={billing.analytics}
                         embedded
                         productSettings={product.settings}
                     />
@@ -113,11 +122,11 @@ export default function PlatformSettingsIndex({
     );
 }
 
-PlatformSettingsIndex.layout = {
+PlatformSettingsIndex.layout = () => ({
     breadcrumbs: [
         {
             title: 'Platform Settings',
             href: settings(),
         },
     ],
-};
+});

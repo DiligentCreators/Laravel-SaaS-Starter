@@ -2,6 +2,7 @@ import { Form, Head } from '@inertiajs/react';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import { WebPushOptIn } from '@/components/web-push-opt-in';
+import { SettingSwitch } from '@/components/setting-switch';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -52,30 +53,13 @@ export default function PlatformWebPushEdit({
                                     title="Delivery"
                                     description="Turn Web Push on only after VAPID keys and a subject are saved"
                                 />
-                                <label className="flex items-start gap-3 rounded-md border p-3">
-                                    <input
-                                        type="hidden"
-                                        name="enabled"
-                                        value="0"
-                                    />
-                                    <input
-                                        id="enabled"
-                                        type="checkbox"
-                                        name="enabled"
-                                        value="1"
-                                        defaultChecked={settings.enabled}
-                                        className="mt-1"
-                                    />
-                                    <span>
-                                        <span className="font-medium">
-                                            Enable Web Push
-                                        </span>
-                                        <span className="block text-sm text-muted-foreground">
-                                            Disabled Web Push fails closed. The
-                                            rest of the app keeps working.
-                                        </span>
-                                    </span>
-                                </label>
+                                <SettingSwitch
+                                    id="enabled"
+                                    name="enabled"
+                                    defaultChecked={settings.enabled}
+                                    label="Enable Web Push"
+                                    description="Disabled Web Push fails closed. The rest of the app keeps working."
+                                />
                                 <InputError message={errors.enabled} />
                             </section>
 
@@ -200,11 +184,11 @@ export default function PlatformWebPushEdit({
     );
 }
 
-PlatformWebPushEdit.layout = {
+PlatformWebPushEdit.layout = () => ({
     breadcrumbs: [
         {
             title: 'Web Push settings',
             href: edit(),
         },
     ],
-};
+});

@@ -1,6 +1,9 @@
 <?php
 
+use App\Support\Contracts\HostAddressResolver;
+use App\Support\PhpHostAddressResolver;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Support\FakeHostAddressResolver;
 use Tests\TestCase;
 
 /*
@@ -17,6 +20,13 @@ use Tests\TestCase;
 pest()->extend(TestCase::class)
     ->use(RefreshDatabase::class)
     ->in('Feature');
+
+pest()->beforeEach(function (): void {
+    $resolver = new FakeHostAddressResolver(app(PhpHostAddressResolver::class));
+    $resolver->set('smtp.example.com', ['93.184.216.34']);
+    $resolver->set('example.com', ['93.184.216.34']);
+    app()->instance(HostAddressResolver::class, $resolver);
+})->in('Feature');
 
 /*
 |--------------------------------------------------------------------------

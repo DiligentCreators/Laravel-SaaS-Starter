@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { formatAbsoluteTime } from '@/lib/relative-time';
 import { destroy, index, store } from '@/routes/api-tokens';
 
 type Token = {
@@ -162,7 +163,7 @@ export default function ApiTokens({
                                     </div>
                                     <div className="text-sm text-muted-foreground">
                                         {token.expiresAt
-                                            ? `Expires ${new Date(token.expiresAt).toLocaleString()}`
+                                            ? `Expires ${formatAbsoluteTime(token.expiresAt)}`
                                             : 'Does not expire'}
                                     </div>
                                 </div>
@@ -184,11 +185,11 @@ export default function ApiTokens({
     );
 }
 
-ApiTokens.layout = {
+ApiTokens.layout = () => ({
     breadcrumbs: [
         {
             title: 'API tokens',
             href: index(),
         },
     ],
-};
+});

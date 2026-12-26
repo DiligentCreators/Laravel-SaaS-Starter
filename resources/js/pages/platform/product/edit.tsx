@@ -6,6 +6,12 @@ import { ProductHiddenFields } from '@/components/product-hidden-fields';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { BrandAssetField } from '@/components/brand-asset-field';
+import { SettingSwitch } from '@/components/setting-switch';
+import {
+    destroy as destroyBranding,
+    store as storeBranding,
+} from '@/routes/platform/branding';
 import { edit, update } from '@/routes/platform/product';
 import { edit as webPushEdit } from '@/routes/platform/web-push';
 
@@ -49,6 +55,9 @@ type Settings = {
     reverb_port: number | null;
     reverb_scheme: string | null;
     demo_enabled: boolean;
+    logo_light_url?: string | null;
+    logo_dark_url?: string | null;
+    favicon_url?: string | null;
 };
 
 type Props = {
@@ -93,7 +102,7 @@ export default function PlatformProductEdit({
                     <>
                         <Heading
                             title="Product settings"
-                            description="Enable modules, set tenant URLs, and configure integrations from the UI without editing .env for every demo"
+                            description="Enable modules, set workspace URLs, and configure integrations from the UI without editing .env for every demo"
                         />
 
                         <p className="text-sm text-muted-foreground">
@@ -272,23 +281,38 @@ export default function PlatformProductEdit({
                                             Path uses /slug, prefixed path uses
                                             /t/slug, and subdomain uses
                                             slug.central-domain. Subdomain mode
-                                            resolves tenants from the host even
-                                            if the domains module is off. Type
-                                            SWITCH to confirm a routing change.
+                                            resolves workspaces from the host
+                                            even if the domains module is off.
                                         </p>
-                                        <div className="grid gap-2">
-                                            <Label htmlFor="confirm_routing">
-                                                Confirm routing change
-                                            </Label>
-                                            <Input
-                                                id="confirm_routing"
-                                                name="confirm_routing"
-                                                placeholder="Type SWITCH to confirm"
-                                            />
-                                            <InputError
-                                                message={errors.confirm_routing}
-                                            />
-                                        </div>
+                                        {identification === 'subdomain' ? (
+                                            <p className="text-sm text-muted-foreground">
+                                                Point a wildcard DNS record for{' '}
+                                                <span className="font-mono">
+                                                    *.
+                                                    {settings.central_domain}
+                                                </span>{' '}
+                                                at this application so each
+                                                workspace subdomain can resolve.
+                                            </p>
+                                        ) : null}
+                                        {identification !==
+                                        settings.identification ? (
+                                            <div className="grid gap-2">
+                                                <Label htmlFor="confirm_routing">
+                                                    Confirm routing change
+                                                </Label>
+                                                <Input
+                                                    id="confirm_routing"
+                                                    name="confirm_routing"
+                                                    placeholder="Type SWITCH to confirm"
+                                                />
+                                                <InputError
+                                                    message={
+                                                        errors.confirm_routing
+                                                    }
+                                                />
+                                            </div>
+                                        ) : null}
                                         <div className="grid gap-2">
                                             <Label htmlFor="central_domain">
                                                 Central domain
@@ -341,37 +365,21 @@ export default function PlatformProductEdit({
                                         />
                                         <div className="space-y-3">
                                             {modules.map((module) => (
-                                                <label
+                                                <SettingSwitch
                                                     key={module.key}
-                                                    className="flex items-start gap-3 rounded-md border p-3"
-                                                >
-                                                    <input
-                                                        type="hidden"
-                                                        name={`modules[${module.key}]`}
-                                                        value="0"
-                                                        disabled={module.locked}
-                                                    />
-                                                    <input
-                                                        type="checkbox"
-                                                        name={`modules[${module.key}]`}
-                                                        value="1"
-                                                        defaultChecked={
-                                                            settings.modules[
-                                                                module.key
-                                                            ] ?? false
-                                                        }
-                                                        disabled={module.locked}
-                                                        className="mt-1"
-                                                    />
-                                                    <span>
-                                                        <span className="font-medium">
-                                                            {module.label}
-                                                        </span>
-                                                        <span className="block text-sm text-muted-foreground">
-                                                            {module.description}
-                                                        </span>
-                                                    </span>
-                                                </label>
+                                                    id={`module-${module.key}`}
+                                                    name={`modules[${module.key}]`}
+                                                    defaultChecked={
+                                                        settings.modules[
+                                                            module.key
+                                                        ] ?? false
+                                                    }
+                                                    disabled={module.locked}
+                                                    label={module.label}
+                                                    description={
+                                                        module.description
+                                                    }
+                                                />
                                             ))}
                                         </div>
                                         <InputError message={errors.modules} />
@@ -790,30 +798,17 @@ export default function PlatformProductEdit({
                                         <section className="flex flex-col gap-4 rounded-lg border p-4">
                                             <Heading
                                                 title="Demo catalog"
-                                                description="Controls whether demo:sync keeps the known demo users and tenants"
+                                                description="Controls whether demo:sync keeps the known demo users and workspaces"
                                             />
-                                            <label className="flex items-start gap-3 rounded-md border p-3">
-                                                <input
-                                                    type="checkbox"
-                                                    name="demo_enabled"
-                                                    value="1"
-                                                    defaultChecked={
-                                                        settings.demo_enabled
-                                                    }
-                                                    className="mt-1"
-                                                />
-                                                <span>
-                                                    <span className="font-medium">
-                                                        Demo enabled
-                                                    </span>
-                                                    <span className="block text-sm text-muted-foreground">
-                                                        Keep this off on
-                                                        production. Use
-                                                        demo:sync after changing
-                                                        the flag.
-                                                    </span>
-                                                </span>
-                                            </label>
+                                            <SettingSwitch
+                                                id="demo_enabled"
+                                                name="demo_enabled"
+                                                defaultChecked={
+                                                    settings.demo_enabled
+                                                }
+                                                label="Demo enabled"
+                                                description="Keep this off on production. Use demo:sync after changing the flag."
+                                            />
                                             <InputError
                                                 message={errors.demo_enabled}
                                             />
@@ -830,16 +825,61 @@ export default function PlatformProductEdit({
                         );
                     }}
                 </Form>
+
+                {showGeneral ? (
+                    <section className="flex max-w-3xl flex-col gap-3 rounded-lg border p-4">
+                        <Heading
+                            title="Logos and favicon"
+                            description="PNG, JPG, WebP, or ICO. SVG files are not allowed."
+                        />
+                        <BrandAssetField
+                            id="logo_light"
+                            label="Light logo"
+                            description="Shown on light backgrounds. PNG, JPG, WebP, or ICO up to 1 MB."
+                            previewUrl={settings.logo_light_url}
+                            upload={storeBranding.form({
+                                asset: 'logo-light',
+                            })}
+                            remove={destroyBranding.form({
+                                asset: 'logo-light',
+                            })}
+                        />
+                        <BrandAssetField
+                            id="logo_dark"
+                            label="Dark logo"
+                            description="Shown in dark mode. Falls back to the light logo when empty."
+                            previewUrl={settings.logo_dark_url}
+                            upload={storeBranding.form({
+                                asset: 'logo-dark',
+                            })}
+                            remove={destroyBranding.form({
+                                asset: 'logo-dark',
+                            })}
+                        />
+                        <BrandAssetField
+                            id="favicon"
+                            label="Favicon"
+                            description="Browser tab icon. PNG, JPG, WebP, or ICO up to 256 KB."
+                            previewUrl={settings.favicon_url}
+                            upload={storeBranding.form({
+                                asset: 'favicon',
+                            })}
+                            remove={destroyBranding.form({
+                                asset: 'favicon',
+                            })}
+                        />
+                    </section>
+                ) : null}
             </div>
         </>
     );
 }
 
-PlatformProductEdit.layout = {
+PlatformProductEdit.layout = () => ({
     breadcrumbs: [
         {
             title: 'Product settings',
             href: edit(),
         },
     ],
-};
+});

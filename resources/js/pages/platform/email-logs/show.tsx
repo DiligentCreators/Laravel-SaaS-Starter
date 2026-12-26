@@ -101,7 +101,7 @@ export default function PlatformEmailLogShow({ log }: Props) {
     );
 }
 
-PlatformEmailLogShow.layout = {
+PlatformEmailLogShow.layout = () => ({
     breadcrumbs: [
         {
             title: 'Email logs',
@@ -112,4 +112,4 @@ PlatformEmailLogShow.layout = {
             href: index(),
         },
     ],
-};
+});

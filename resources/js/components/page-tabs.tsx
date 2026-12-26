@@ -18,7 +18,7 @@ export function PageTabs({
         <div
             role="tablist"
             aria-label="Page sections"
-            className="flex gap-1 overflow-x-auto border-b"
+            className="scrollbar-none flex gap-1 overflow-x-auto border-b"
         >
             {tabs.map((tab) => {
                 const selected = tab.id === active;

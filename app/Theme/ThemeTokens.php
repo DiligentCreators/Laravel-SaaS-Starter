@@ -51,22 +51,25 @@ class ThemeTokens
             return $central;
         }
 
-        $light = is_array($workspace['light'] ?? null) ? $workspace['light'] : $workspace;
-        $dark = is_array($workspace['dark'] ?? null) ? $workspace['dark'] : [];
+        $lightInput = is_array($workspace['light'] ?? null) ? $workspace['light'] : $workspace;
+        $darkInput = is_array($workspace['dark'] ?? null) ? $workspace['dark'] : [];
+
+        $light = [
+            'primary' => $this->parser->normalize($lightInput['primary'] ?? null) ?? $central['light']['primary'],
+            'accent' => $this->parser->normalize($lightInput['accent'] ?? null) ?? $central['light']['accent'],
+            'canvas' => $this->parser->normalize($lightInput['canvas'] ?? null) ?? $central['light']['canvas'],
+            'sidebar' => $this->parser->normalize($lightInput['sidebar'] ?? null) ?? $central['light']['sidebar'],
+        ];
+        $derivedDark = $this->deriveDark($light);
 
         return [
             'preset' => is_string($workspace['preset'] ?? null) ? (string) $workspace['preset'] : $central['preset'],
-            'light' => [
-                'primary' => $this->parser->normalize($light['primary'] ?? null) ?? $central['light']['primary'],
-                'accent' => $this->parser->normalize($light['accent'] ?? null) ?? $central['light']['accent'],
-                'canvas' => $this->parser->normalize($light['canvas'] ?? null) ?? $central['light']['canvas'],
-                'sidebar' => $this->parser->normalize($light['sidebar'] ?? null) ?? $central['light']['sidebar'],
-            ],
+            'light' => $light,
             'dark' => [
-                'primary' => $this->parser->normalize($dark['primary'] ?? null) ?? $central['dark']['primary'],
-                'accent' => $this->parser->normalize($dark['accent'] ?? null) ?? $central['dark']['accent'],
-                'canvas' => $this->parser->normalize($dark['canvas'] ?? null) ?? $central['dark']['canvas'],
-                'sidebar' => $this->parser->normalize($dark['sidebar'] ?? null) ?? $central['dark']['sidebar'],
+                'primary' => $this->parser->normalize($darkInput['primary'] ?? null) ?? $derivedDark['primary'],
+                'accent' => $this->parser->normalize($darkInput['accent'] ?? null) ?? $derivedDark['accent'],
+                'canvas' => $this->parser->normalize($darkInput['canvas'] ?? null) ?? $central['dark']['canvas'],
+                'sidebar' => $this->parser->normalize($darkInput['sidebar'] ?? null) ?? $central['dark']['sidebar'],
             ],
         ];
     }
@@ -154,8 +157,8 @@ class ThemeTokens
     private function deriveDark(array $light): array
     {
         return [
-            'primary' => $this->lighten($light['primary'], 0.12),
-            'accent' => $this->lighten($light['accent'], 0.12),
+            'primary' => $light['primary'],
+            'accent' => $light['accent'],
             'canvas' => '#09090b',
             'sidebar' => '#18181b',
         ];
@@ -171,7 +174,20 @@ class ThemeTokens
     {
         $foreground = $this->contrast->foregroundFor($mode['primary']);
         $primary = $foreground['background'];
-        $hover = $dark ? $this->lighten($primary, 0.12) : $this->darken($primary, 0.10);
+        $isBrandRed = strtolower($primary) === '#df163e';
+        $hover = $isBrandRed || ! $dark
+            ? ($isBrandRed ? '#c11235' : $this->darken($primary, 0.10))
+            : $this->darken($primary, 0.10);
+        $soft = $isBrandRed
+            ? ($dark ? '#3a1920' : '#fcecf0')
+            : $this->mix($primary, $dark ? 24 : 255, $dark ? 0.22 : 0.92);
+        $softText = $isBrandRed
+            ? ($dark ? '#fda4af' : '#b91032')
+            : ($dark ? $this->lighten($primary, 0.35) : $this->darken($primary, 0.18));
+        $text = $isBrandRed
+            ? ($dark ? '#fb7185' : '#df163e')
+            : ($dark ? $this->lighten($primary, 0.28) : $primary);
+        $ring = $isBrandRed && $dark ? '#fb7185' : $primary;
 
         return [
             'primary' => $primary,
@@ -180,6 +196,10 @@ class ThemeTokens
             'sidebar' => $mode['sidebar'],
             'primaryForeground' => $foreground['color'],
             'primaryHover' => $hover,
+            'primarySoft' => $soft,
+            'primarySoftText' => $softText,
+            'primaryText' => $text,
+            'ring' => $ring,
             'contrast' => [
                 'ratio' => $foreground['ratio'],
                 'passes' => $foreground['passes'],

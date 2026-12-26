@@ -4,7 +4,6 @@ namespace App\Support;
 
 use App\Enums\TenantIdentification;
 use App\Modules\ModuleManager;
-use App\Routing\CentralPrefix;
 
 class Product
 {
@@ -81,19 +80,15 @@ class Product
     /**
      * Get the Inertia payload shared with the frontend.
      *
-     * @return array{name: string, vendor: string, identification: string, centralDomain: string, centralPrefix: string, centralUrl: string, modules: array<string, bool>, socialProviders: list<string>}
+     * @return array{name: string, vendor: string, identification: string, centralDomain: string, modules: array<string, bool>, socialProviders: list<string>}
      */
     public static function shared(): array
     {
-        $prefix = app(CentralPrefix::class)->current();
-
         return [
             'name' => (string) config('product.name'),
             'vendor' => (string) config('product.vendor'),
             'identification' => self::identification()->value,
             'centralDomain' => self::centralDomain(),
-            'centralPrefix' => $prefix,
-            'centralUrl' => url('/'.$prefix),
             'modules' => self::modules(),
             'socialProviders' => self::socialProviders(),
         ];

@@ -119,11 +119,11 @@ export default function FilesIndex({ files }: Props) {
     );
 }
 
-FilesIndex.layout = {
+FilesIndex.layout = () => ({
     breadcrumbs: [
         {
             title: 'Files',
             href: index(),
         },
     ],
-};
+});

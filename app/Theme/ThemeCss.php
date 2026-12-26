@@ -27,28 +27,44 @@ class ThemeCss
         $accent = $this->hex($mode['accent'] ?? null);
         $canvas = $this->hex($mode['canvas'] ?? null);
         $sidebar = $this->hex($mode['sidebar'] ?? null);
+        $soft = $this->hex($mode['primarySoft'] ?? null);
+        $softText = $this->hex($mode['primarySoftText'] ?? null);
+        $text = $this->hex($mode['primaryText'] ?? null);
+        $ring = $this->hex($mode['ring'] ?? $mode['primary'] ?? null);
 
         if ($primary === null || $foreground === null || $hover === null || $accent === null || $canvas === null || $sidebar === null) {
             return '';
         }
 
+        $soft ??= $primary;
+        $softText ??= $foreground;
+        $text ??= $primary;
+        $ring ??= $primary;
+
         return implode('', [
             '--brand-primary:'.$primary.';',
             '--brand-primary-hover:'.$hover.';',
             '--brand-primary-foreground:'.$foreground.';',
+            '--brand-primary-soft:'.$soft.';',
+            '--brand-primary-soft-text:'.$softText.';',
+            '--brand-primary-text:'.$text.';',
             '--brand-accent:'.$accent.';',
-            '--brand-ring:'.$primary.';',
+            '--brand-ring:'.$ring.';',
             '--surface-canvas:'.$canvas.';',
             '--sidebar-bg:'.$sidebar.';',
             '--bg-canvas:'.$canvas.';',
             '--primary:'.$primary.';',
+            '--primary-hover:'.$hover.';',
             '--primary-foreground:'.$foreground.';',
-            '--ring:'.$primary.';',
+            '--primary-soft:'.$soft.';',
+            '--primary-soft-text:'.$softText.';',
+            '--primary-text:'.$text.';',
+            '--ring:'.$ring.';',
             '--background:'.$canvas.';',
             '--sidebar:'.$sidebar.';',
             '--sidebar-primary:'.$primary.';',
             '--sidebar-primary-foreground:'.$foreground.';',
-            '--sidebar-ring:'.$primary.';',
+            '--sidebar-ring:'.$ring.';',
         ]);
     }
 

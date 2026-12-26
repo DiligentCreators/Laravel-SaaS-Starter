@@ -168,11 +168,11 @@ export default function BranchShow({
     );
 }
 
-BranchShow.layout = {
+BranchShow.layout = () => ({
     breadcrumbs: [
         {
             title: 'Branches',
             href: index(),
         },
     ],
-};
+});

@@ -2,10 +2,13 @@
 
 use App\Http\Controllers\Auth\SocialiteController;
 use App\Http\Controllers\Billing\StripeWebhookController;
+use App\Http\Controllers\Branding\BrandAssetController;
 use App\Http\Controllers\Notifications\NotificationController;
+use App\Http\Controllers\Platform\AnalyticsController;
 use App\Http\Controllers\Platform\AppearanceController;
 use App\Http\Controllers\Platform\AuditLogController as PlatformAuditLogController;
 use App\Http\Controllers\Platform\BillingController as PlatformBillingController;
+use App\Http\Controllers\Platform\BrandingController;
 use App\Http\Controllers\Platform\EmailLogController;
 use App\Http\Controllers\Platform\ImpersonationController;
 use App\Http\Controllers\Platform\MailSettingController;
@@ -15,6 +18,7 @@ use App\Http\Controllers\Platform\ProductSettingController;
 use App\Http\Controllers\Platform\SettingsController;
 use App\Http\Controllers\Platform\TenantController as PlatformTenantController;
 use App\Http\Controllers\Platform\TenantModuleController;
+use App\Http\Controllers\Platform\UserController as PlatformUserController;
 use App\Http\Controllers\Platform\WebPushSettingController;
 use App\Http\Controllers\Public\ContactController;
 use App\Http\Controllers\Public\PublicPageController;
@@ -28,6 +32,13 @@ use App\Http\Middleware\EnsureTenantIsActive;
 use App\Routing\CentralPrefix;
 use Illuminate\Support\Facades\Route;
 use Laravel\Cashier\Http\Middleware\VerifyWebhookSignature;
+
+Route::get('branding/central/{asset}', [BrandAssetController::class, 'central'])
+    ->whereIn('asset', ['logo-light', 'logo-dark', 'favicon'])
+    ->name('branding.central');
+Route::get('branding/workspace/{team}', [BrandAssetController::class, 'workspace'])
+    ->whereNumber('team')
+    ->name('branding.workspace');
 
 Route::inertia('/', 'welcome')->name('home');
 Route::get('privacy', [PublicPageController::class, 'privacy'])->name('privacy');
@@ -65,6 +76,8 @@ Route::middleware([EnsureCentralPrefix::class, 'auth', 'verified', 'module:platf
         Route::get('settings', [SettingsController::class, 'index'])->name('settings');
         Route::get('modules', [ModuleCatalogController::class, 'index'])->name('modules.index');
         Route::put('modules', [ModuleCatalogController::class, 'update'])->name('modules.update');
+        Route::get('users', [PlatformUserController::class, 'index'])->name('users.index');
+        Route::get('analytics', AnalyticsController::class)->name('analytics');
         Route::get('tenants', [PlatformTenantController::class, 'index'])->name('tenants.index');
         Route::get('tenants/create', [PlatformTenantController::class, 'create'])->name('tenants.create');
         Route::post('tenants', [PlatformTenantController::class, 'store'])->name('tenants.store');
@@ -74,10 +87,17 @@ Route::middleware([EnsureCentralPrefix::class, 'auth', 'verified', 'module:platf
         Route::post('tenants/{team}/members/{user}/impersonate', [ImpersonationController::class, 'store'])->name('impersonation.store');
         Route::get('product', [ProductSettingController::class, 'edit'])->name('product.edit');
         Route::put('product', [ProductSettingController::class, 'update'])->name('product.update');
+        Route::post('branding/{asset}', [BrandingController::class, 'store'])
+            ->whereIn('asset', ['logo-light', 'logo-dark', 'favicon'])
+            ->name('branding.store');
+        Route::delete('branding/{asset}', [BrandingController::class, 'destroy'])
+            ->whereIn('asset', ['logo-light', 'logo-dark', 'favicon'])
+            ->name('branding.destroy');
         Route::get('appearance', [AppearanceController::class, 'edit'])->name('appearance.edit');
         Route::put('appearance', [AppearanceController::class, 'update'])->name('appearance.update');
         Route::get('mail', [MailSettingController::class, 'edit'])->name('mail.edit');
         Route::put('mail', [MailSettingController::class, 'update'])->name('mail.update');
+        Route::put('mail/workspace-override', [MailSettingController::class, 'updateOverride'])->name('mail.override');
         Route::post('mail/test', [MailSettingController::class, 'test'])
             ->middleware('throttle:mail-test')
             ->name('mail.test');

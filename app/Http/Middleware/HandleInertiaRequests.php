@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Branding\BrandAssetUrls;
 use App\Permissions\WorkspaceAccess;
 use App\Routing\CentralPrefix;
 use App\Routing\CentralUrl;
@@ -51,6 +52,7 @@ class HandleInertiaRequests extends Middleware
             ...parent::share($request),
             'name' => config('product.name', config('app.name')),
             'product' => Product::shared(),
+            'moduleFlags' => Product::modules(),
             'auth' => [
                 'user' => $user,
                 'permissions' => $isPublicShell
@@ -70,6 +72,7 @@ class HandleInertiaRequests extends Middleware
             'impersonating' => fn () => $request->session()->has('impersonator_id'),
             'webPush' => fn () => app(WebPushSettings::class)->browserState(),
             'theme' => fn () => $this->sharedTheme($request),
+            'app' => fn () => app(BrandAssetUrls::class)->shared(),
             'shell' => $shell,
             'navigation' => fn () => $this->navigation($request, $shell),
         ];

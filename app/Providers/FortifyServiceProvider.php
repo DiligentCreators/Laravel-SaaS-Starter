@@ -10,10 +10,17 @@ use App\Http\Responses\RegisterResponse;
 use App\Http\Responses\TwoFactorLoginResponse;
 use App\Http\Responses\VerifyEmailResponse;
 use App\Models\TeamInvitation;
+use App\Notifications\Auth\ResetPassword as AppResetPassword;
+use App\Notifications\Auth\VerifyEmail as AppVerifyEmail;
 use App\Support\Product;
+use Illuminate\Auth\Notifications\ResetPassword as FrameworkResetPassword;
+use Illuminate\Auth\Notifications\VerifyEmail as FrameworkVerifyEmail;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Contracts\Auth\CanResetPassword;
+use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
@@ -47,6 +54,72 @@ class FortifyServiceProvider extends ServiceProvider
         $this->configureActions();
         $this->configureViews();
         $this->configureRateLimiting();
+        $this->configureCentralAuthUrls();
+    }
+
+    /**
+     * Keep password-reset and email-verification links on the central host.
+     */
+    private function configureCentralAuthUrls(): void
+    {
+        $resetUrl = function (mixed $notifiable, #[\SensitiveParameter] string $token): string {
+            $email = $notifiable instanceof CanResetPassword
+                ? $notifiable->getEmailForPasswordReset()
+                : '';
+
+            return $this->urlOnCentralHost(fn (): string => url(route('password.reset', [
+                'token' => $token,
+                'email' => $email,
+            ], false)));
+        };
+
+        $verificationUrl = function (mixed $notifiable): string {
+            $id = is_object($notifiable) && method_exists($notifiable, 'getKey')
+                ? $notifiable->getKey()
+                : null;
+            $email = $notifiable instanceof MustVerifyEmail
+                ? $notifiable->getEmailForVerification()
+                : '';
+
+            return $this->urlOnCentralHost(fn (): string => URL::temporarySignedRoute(
+                'verification.verify',
+                now()->addMinutes((int) config('auth.verification.expire', 60)),
+                [
+                    'id' => $id,
+                    'hash' => sha1($email),
+                ],
+            ));
+        };
+
+        FrameworkResetPassword::createUrlUsing($resetUrl);
+        AppResetPassword::createUrlUsing($resetUrl);
+        FrameworkVerifyEmail::createUrlUsing($verificationUrl);
+        AppVerifyEmail::createUrlUsing($verificationUrl);
+    }
+
+    /**
+     * Generate a URL on the central host when a central domain is configured.
+     *
+     * @param  callable(): string  $callback
+     */
+    private function urlOnCentralHost(callable $callback): string
+    {
+        $centralDomain = strtolower(trim((string) config('product.central_domain')));
+
+        if ($centralDomain === '') {
+            return $callback();
+        }
+
+        $scheme = parse_url((string) config('app.url'), PHP_URL_SCHEME);
+        $scheme = is_string($scheme) && $scheme !== '' ? $scheme : 'http';
+
+        URL::forceRootUrl($scheme.'://'.$centralDomain);
+
+        try {
+            return $callback();
+        } finally {
+            URL::forceRootUrl(null);
+        }
     }
 
     /**

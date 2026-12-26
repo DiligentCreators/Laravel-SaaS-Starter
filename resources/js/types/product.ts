@@ -18,8 +18,6 @@ export type Product = {
     vendor: string;
     identification: 'path' | 'path_prefixed' | 'subdomain' | 'custom';
     centralDomain: string;
-    centralPrefix: string;
-    centralUrl: string;
     modules: ProductModules;
     socialProviders: string[];
 };
