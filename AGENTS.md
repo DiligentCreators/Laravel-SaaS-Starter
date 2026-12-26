@@ -14,6 +14,24 @@ Keep the Laravel React Starter Kit with Teams intact. Keep single-database tenan
 Do not run `npm run build` unless a human asks.
 
 <laravel-boost-guidelines>
+=== .ai/project-conventions rules ===
+
+# DC SaaS Foundation conventions
+
+Read `docs/project-conventions.md` before changing tenancy, modules, permissions, routing, theme, billing, or email logs. That committed file is the source of truth if Boost regenerates `AGENTS.md`.
+
+Also read `docs/module-blueprint.md` before adding a module. Scaffold with `php artisan make:saas-module {Name}`. The command never overwrites existing files.
+
+Hard rules:
+
+- Keep the Laravel React Starter Kit with Teams intact, including Fortify 2FA and passkeys, Wayfinder, Inertia, Tailwind 4, and shadcn/Radix.
+- Keep single-database tenancy, `BelongsToTenant`, and fail-closed `TenantScope`.
+- Platform admins need no workspace. Central never shows the workspace switcher.
+- Runtime settings stay encrypted and DB-backed, loaded into `config()`. `.env` is fallback only. Secrets stay write-only in the UI.
+- Central email logs show only central mail. Tenant email logs show only that team's mail.
+- Keep route names stable. Redirect old URLs when a path moves.
+- Do not run `npm run build` unless a human asks.
+
 === foundation rules ===
 
 # Laravel Boost Guidelines
@@ -23,7 +41,6 @@ Do not run `npm run build` unless a human asks.
 This application is a Laravel application running on PHP 8.5. Always use the APIs that match the installed major version of each package — do not assume a version.
 
 Before relying on a package's API, confirm its installed version:
-
 - PHP packages: run `composer show --direct` to list direct dependencies with versions, or `composer show <vendor/package>` for a single package.
 - JS packages: check `package.json` for the installed versions.
 
@@ -94,7 +111,7 @@ This project has domain-specific skills available in `**/skills/**`. You MUST ac
 
 - Execute PHP in app context for debugging and testing code. Do not create models without user approval, prefer tests with factories instead. Prefer existing Artisan commands over custom tinker code.
 - Always use single quotes to prevent shell expansion: `php artisan tinker --execute 'Your::code();'`
-    - Double quotes for PHP strings inside: `php artisan tinker --execute 'User::where("active", true)->count();'`
+  - Double quotes for PHP strings inside: `php artisan tinker --execute 'User::where("active", true)->count();'`
 
 === php rules ===
 
