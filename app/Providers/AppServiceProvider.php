@@ -7,10 +7,12 @@ use App\Billing\StripePaymentProvider;
 use App\Domains\Contracts\DnsRecordLookup;
 use App\Domains\PhpDnsRecordLookup;
 use App\Mail\ApplyMailSettings;
+use App\Mail\RejectedWorkspaceMailTransport;
 use App\Models\Membership;
 use App\Models\Team;
 use App\Modules\ModuleManager;
 use App\Modules\ModuleRegistry;
+use App\Notifications\Channels\WorkspaceAwareMailChannel;
 use App\Permissions\PermissionRegistry;
 use App\Permissions\WorkspaceAccess;
 use App\Permissions\WorkspaceRoleManager;
@@ -18,12 +20,15 @@ use App\Product\ApplyProductSettings;
 use App\Routing\CentralPrefix;
 use App\Sms\Contracts\SmsSender;
 use App\Sms\LogSmsSender;
+use App\Support\Contracts\HostAddressResolver;
+use App\Support\PhpHostAddressResolver;
 use App\Tenancy\TenantContext;
 use App\WebPush\ApplyWebPushSettings;
 use App\WebPush\WebPushSettings;
 use Carbon\CarbonImmutable;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Notifications\Channels\MailChannel;
 use Illuminate\Notifications\Events\NotificationSending;
 use Illuminate\Queue\Events\JobFailed;
 use Illuminate\Queue\Events\JobProcessed;
@@ -32,6 +37,7 @@ use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
@@ -57,6 +63,8 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(PaymentProvider::class, StripePaymentProvider::class);
         $this->app->bind(DnsRecordLookup::class, PhpDnsRecordLookup::class);
         $this->app->bind(SmsSender::class, LogSmsSender::class);
+        $this->app->bind(HostAddressResolver::class, PhpHostAddressResolver::class);
+        $this->app->bind(MailChannel::class, WorkspaceAwareMailChannel::class);
     }
 
     /**
@@ -66,6 +74,11 @@ class AppServiceProvider extends ServiceProvider
     {
         Cashier::useCustomerModel(Team::class);
         Cashier::ignoreRoutes();
+
+        Mail::extend(
+            RejectedWorkspaceMailTransport::NAME,
+            fn (): RejectedWorkspaceMailTransport => new RejectedWorkspaceMailTransport,
+        );
 
         $this->configureDefaults();
         $this->configureTenantQueueContext();
@@ -177,6 +190,10 @@ class AppServiceProvider extends ServiceProvider
 
         RateLimiter::for('billing-invoices', function (Request $request) {
             return Limit::perMinute(5)->by((string) $request->user()?->id);
+        });
+
+        RateLimiter::for('webhook-test', function (Request $request) {
+            return Limit::perMinute(10)->by((string) $request->user()?->id);
         });
     }
 

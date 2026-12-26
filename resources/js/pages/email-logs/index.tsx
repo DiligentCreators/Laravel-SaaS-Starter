@@ -1,10 +1,20 @@
 import { Form, Head, Link } from '@inertiajs/react';
+import { Mail } from 'lucide-react';
+import {
+    DataTable,
+    DataTableCell,
+    DataTableHead,
+    DataTableHeaderCell,
+    DataTableRow,
+} from '@/components/data-table';
+import { EmptyState } from '@/components/empty-state';
 import Heading from '@/components/heading';
 import { ScopeBadge } from '@/components/scope-badge';
 import { StatusBadge } from '@/components/status-badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { formatAbsoluteTime } from '@/lib/relative-time';
 import { index, show } from '@/routes/email-logs';
 
 type Option = {
@@ -21,6 +31,7 @@ type EmailLog = {
     to: string;
     subject: string | null;
     createdAt: string | null;
+    sentAt?: string | null;
 };
 
 type PaginatedLogs = {
@@ -39,6 +50,7 @@ type Props = {
     statuses: Option[];
     mailers: Option[];
     teamSlug: string;
+    teamName?: string;
 };
 
 export default function EmailLogsIndex({
@@ -47,6 +59,7 @@ export default function EmailLogsIndex({
     statuses,
     mailers,
     teamSlug,
+    teamName,
 }: Props) {
     return (
         <>
@@ -58,7 +71,7 @@ export default function EmailLogsIndex({
                         title="Workspace Email Logs"
                         description="Review mail sent for the current workspace"
                     />
-                    <ScopeBadge scope={`${teamSlug} Only`} />
+                    <ScopeBadge scope={`${teamName ?? teamSlug} Only`} />
                 </div>
 
                 <Form
@@ -111,40 +124,82 @@ export default function EmailLogsIndex({
                     </div>
                 </Form>
 
-                <div className="space-y-3">
-                    {logs.data.length === 0 ? (
-                        <p className="text-sm text-muted-foreground">
-                            No emails have been logged yet.
-                        </p>
-                    ) : (
-                        logs.data.map((log) => (
-                            <div
-                                key={log.id}
-                                className="flex flex-col gap-3 rounded-lg border p-4 sm:flex-row sm:items-center sm:justify-between"
-                            >
-                                <div>
-                                    <div className="flex items-center gap-2">
-                                        <span className="font-medium">
+                {logs.data.length === 0 ? (
+                    <EmptyState
+                        icon={Mail}
+                        title="No emails logged yet"
+                        description="Workspace mail will appear here after this workspace sends a message."
+                    />
+                ) : (
+                    <DataTable>
+                        <DataTableHead>
+                            <tr>
+                                <DataTableHeaderCell>
+                                    Status
+                                </DataTableHeaderCell>
+                                <DataTableHeaderCell>
+                                    Recipient
+                                </DataTableHeaderCell>
+                                <DataTableHeaderCell>
+                                    Subject
+                                </DataTableHeaderCell>
+                                <DataTableHeaderCell>
+                                    Provider
+                                </DataTableHeaderCell>
+                                <DataTableHeaderCell>
+                                    Sent at
+                                </DataTableHeaderCell>
+                                <DataTableHeaderCell className="w-20">
+                                    <span className="sr-only">View</span>
+                                </DataTableHeaderCell>
+                            </tr>
+                        </DataTableHead>
+                        <tbody>
+                            {logs.data.map((log) => {
+                                const sentAt = log.sentAt ?? log.createdAt;
+
+                                return (
+                                    <DataTableRow key={log.id}>
+                                        <DataTableCell>
+                                            <StatusBadge
+                                                status={log.status}
+                                                label={log.statusLabel}
+                                            />
+                                        </DataTableCell>
+                                        <DataTableCell>{log.to}</DataTableCell>
+                                        <DataTableCell className="max-w-[280px] truncate">
                                             {log.subject ?? 'No subject'}
-                                        </span>
-                                        <StatusBadge
-                                            status={log.status}
-                                            label={log.statusLabel}
-                                        />
-                                    </div>
-                                    <div className="text-sm text-muted-foreground">
-                                        {log.to} · {log.mailer}
-                                    </div>
-                                </div>
-                                <Button variant="outline" size="sm" asChild>
-                                    <Link href={show([teamSlug, log.id])}>
-                                        View
-                                    </Link>
-                                </Button>
-                            </div>
-                        ))
-                    )}
-                </div>
+                                        </DataTableCell>
+                                        <DataTableCell className="font-mono text-xs">
+                                            {log.mailer}
+                                        </DataTableCell>
+                                        <DataTableCell
+                                            title={sentAt ?? undefined}
+                                        >
+                                            {formatAbsoluteTime(sentAt)}
+                                        </DataTableCell>
+                                        <DataTableCell>
+                                            <Button
+                                                variant="outline"
+                                                size="sm"
+                                                asChild
+                                            >
+                                                <Link
+                                                    href={show([
+                                                        teamSlug,
+                                                        log.id,
+                                                    ])}
+                                                >
+                                                    View
+                                                </Link>
+                                            </Button>
+                                        </DataTableCell>
+                                    </DataTableRow>
+                                );
+                            })}
+                        </tbody>
+                    </DataTable>
+                )}
 
                 <div className="flex gap-2">
                     {logs.prev_page_url && (

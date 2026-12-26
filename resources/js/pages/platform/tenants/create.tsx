@@ -12,12 +12,12 @@ export default function PlatformTenantsCreate() {
 
     return (
         <>
-            <Head title="Create tenant" />
+            <Head title="Create workspace" />
 
             <div className="flex h-full flex-1 flex-col gap-6 p-4">
                 <Heading
-                    title="Create tenant"
-                    description="Create a tenant and assign an owner without joining that tenant yourself"
+                    title="Create workspace"
+                    description="Create a workspace and assign an owner without joining that workspace yourself"
                 />
 
                 <Form
@@ -27,7 +27,7 @@ export default function PlatformTenantsCreate() {
                     {({ errors, processing }) => (
                         <>
                             <div className="grid gap-2">
-                                <Label htmlFor="name">Tenant name</Label>
+                                <Label htmlFor="name">Workspace name</Label>
                                 <Input
                                     id="name"
                                     name="name"
@@ -168,7 +168,7 @@ export default function PlatformTenantsCreate() {
                                     disabled={processing}
                                     data-test="create-tenant-button"
                                 >
-                                    Create tenant
+                                    Create workspace
                                 </Button>
                                 <Button variant="outline" asChild>
                                     <Link href={index()}>Cancel</Link>
@@ -182,15 +182,15 @@ export default function PlatformTenantsCreate() {
     );
 }
 
-PlatformTenantsCreate.layout = {
+PlatformTenantsCreate.layout = () => ({
     breadcrumbs: [
         {
-            title: 'Tenants',
+            title: 'Workspaces',
             href: index(),
         },
         {
-            title: 'Create tenant',
+            title: 'Create workspace',
             href: create(),
         },
     ],
-};
+});

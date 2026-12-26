@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Domains\TenantHostResolver;
+use App\Mail\AuthMail;
 use App\Models\Team;
 use App\Tenancy\TenantContext;
 use Closure;
@@ -14,6 +15,7 @@ class InitializeTenantContext
     public function __construct(
         private TenantContext $context,
         private TenantHostResolver $hostResolver,
+        private AuthMail $authMail,
     ) {}
 
     /**
@@ -33,14 +35,15 @@ class InitializeTenantContext
         }
 
         $team = $routeTeam ?? $hostTeam;
+        $authRequest = $this->authMail->isAuthRequest($request);
 
-        if ($team !== null) {
+        if ($team !== null && ! $authRequest) {
             $this->context->set($team);
 
             if (filled($team->locale)) {
                 app()->setLocale($team->locale);
             }
-        } elseif ($this->routeHasTeamParameter($request)) {
+        } elseif ($this->routeHasTeamParameter($request) && ! $authRequest) {
             $this->context->requireIsolation();
         }
 
@@ -81,6 +84,8 @@ class InitializeTenantContext
         $team = $request->route('current_team') ?? $request->route('team');
 
         if ($team instanceof Team) {
+            $team->refresh();
+
             return $team;
         }
 

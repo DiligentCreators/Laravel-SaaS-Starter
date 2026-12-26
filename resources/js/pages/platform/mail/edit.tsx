@@ -2,10 +2,12 @@ import { Form, Head, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
+import { MailerCards } from '@/components/mailer-cards';
+import { SettingSwitch } from '@/components/setting-switch';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { edit, test, update } from '@/routes/platform/mail';
+import { edit, override, test, update } from '@/routes/platform/mail';
 
 type Option = {
     value: string;
@@ -37,6 +39,7 @@ type Props = {
     settings: Settings;
     mailers: Option[];
     deliveries: Option[];
+    allow_workspace_mail_override?: boolean;
     embedded?: boolean;
 };
 
@@ -44,6 +47,7 @@ export default function PlatformMailEdit({
     settings,
     mailers,
     deliveries,
+    allow_workspace_mail_override = false,
     embedded = false,
 }: Props) {
     const { auth } = usePage().props;
@@ -68,6 +72,32 @@ export default function PlatformMailEdit({
                 )}
 
                 <Form
+                    {...override.form()}
+                    className="flex max-w-xl flex-col gap-4 rounded-lg border p-4"
+                >
+                    {({ processing }) => (
+                        <>
+                            <Heading
+                                title="Workspace mail override"
+                                description="When this is off, every workspace keeps using the platform mail provider."
+                            />
+                            <SettingSwitch
+                                id="allow_workspace_mail_override"
+                                name="allow_workspace_mail_override"
+                                defaultChecked={allow_workspace_mail_override}
+                                label="Allow per-workspace mail providers"
+                                description="Workspaces can choose a custom provider only while this is on."
+                            />
+                            <div>
+                                <Button disabled={processing} variant="outline">
+                                    Save override setting
+                                </Button>
+                            </div>
+                        </>
+                    )}
+                </Form>
+
+                <Form
                     {...update.form()}
                     className="flex max-w-xl flex-col gap-6 rounded-lg border p-4"
                 >
@@ -79,25 +109,12 @@ export default function PlatformMailEdit({
                                     description="Choose log, SMTP, Postmark, Mailgun, or Amazon SES, then queue or send on request"
                                 />
                                 <div className="grid gap-2">
-                                    <Label htmlFor="mailer">Mail driver</Label>
-                                    <select
-                                        id="mailer"
-                                        name="mailer"
+                                    <Label>Mail provider</Label>
+                                    <MailerCards
                                         value={mailer}
-                                        onChange={(event) =>
-                                            setMailer(event.target.value)
-                                        }
-                                        className="h-9 rounded-md border border-input bg-transparent px-3 text-sm"
-                                    >
-                                        {mailers.map((option) => (
-                                            <option
-                                                key={option.value}
-                                                value={option.value}
-                                            >
-                                                {option.label}
-                                            </option>
-                                        ))}
-                                    </select>
+                                        onChange={setMailer}
+                                        options={mailers}
+                                    />
                                     <InputError message={errors.mailer} />
                                 </div>
 
@@ -468,11 +485,11 @@ export default function PlatformMailEdit({
     );
 }
 
-PlatformMailEdit.layout = {
+PlatformMailEdit.layout = () => ({
     breadcrumbs: [
         {
             title: 'Mail settings',
             href: edit(),
         },
     ],
-};
+});

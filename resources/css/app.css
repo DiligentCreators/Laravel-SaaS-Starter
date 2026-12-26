@@ -22,13 +22,14 @@
     --text-secondary: #52525b;
     --text-muted: #71717a;
 
-    --brand-primary: #4f46e5;
-    --brand-primary-hover: #4338ca;
+    --brand-primary: #df163e;
+    --brand-primary-hover: #c11235;
     --brand-primary-foreground: #ffffff;
-    --brand-primary-soft: #eef2ff;
-    --brand-primary-soft-text: #3730a3;
+    --brand-primary-soft: #fcecf0;
+    --brand-primary-soft-text: #b91032;
+    --brand-primary-text: #df163e;
     --brand-accent: #0ea5e9;
-    --brand-ring: var(--brand-primary);
+    --brand-ring: #df163e;
     --surface-canvas: #fafafa;
     --sidebar-bg: #f4f4f5;
 
@@ -37,13 +38,20 @@
     --primary-foreground: var(--brand-primary-foreground);
     --primary-soft: var(--brand-primary-soft);
     --primary-soft-text: var(--brand-primary-soft-text);
+    --primary-text: var(--brand-primary-text);
 
-    --central-accent: #7c3aed;
-    --central-accent-hover: #6d28d9;
-    --central-accent-soft: #f5f3ff;
-    --central-accent-text: #5b21b6;
-    --central-rail: #faf9fe;
-    --central-stripe: #7c3aed;
+    --central-accent: #df163e;
+    --central-accent-hover: #c11235;
+    --central-accent-soft: #fcecf0;
+    --central-accent-text: #b91032;
+    --central-rail: #ececee;
+    --central-stripe: #18181b;
+    --central-badge-bg: #18181b;
+    --central-badge-fg: #ffffff;
+    --central-badge-dot: #df163e;
+    --central-nav-active-bg: #e4e4e7;
+    --central-nav-active-fg: #18181b;
+    --central-nav-indicator: #df163e;
 
     --success: #15803d;
     --success-soft: #f0fdf4;
@@ -87,11 +95,11 @@
     --sidebar-accent-foreground: var(--primary-soft-text);
     --sidebar-border: var(--border-default);
     --sidebar-ring: var(--ring);
-    --chart-1: #4f46e5;
+    --chart-1: #df163e;
     --chart-2: #0ea5e9;
     --chart-3: #15803d;
     --chart-4: #b45309;
-    --chart-5: #7c3aed;
+    --chart-5: #334155;
     --radius: 0.5rem;
 }
 
@@ -110,22 +118,36 @@
     --text-secondary: #a1a1aa;
     --text-muted: #8b8b94;
 
-    --brand-primary: #6366f1;
-    --brand-primary-hover: #818cf8;
+    --brand-primary: #df163e;
+    --brand-primary-hover: #c11235;
     --brand-primary-foreground: #ffffff;
-    --brand-primary-soft: #1e1b4b;
-    --brand-primary-soft-text: #c7d2fe;
+    --brand-primary-soft: #3a1920;
+    --brand-primary-soft-text: #fda4af;
+    --brand-primary-text: #fb7185;
     --brand-accent: #38bdf8;
-    --brand-ring: #818cf8;
+    --brand-ring: #fb7185;
     --surface-canvas: #09090b;
     --sidebar-bg: #18181b;
 
-    --central-accent: #8b5cf6;
-    --central-accent-hover: #a78bfa;
-    --central-accent-soft: #2e1065;
-    --central-accent-text: #ddd6fe;
-    --central-rail: #100e17;
-    --central-stripe: #8b5cf6;
+    --primary: var(--brand-primary);
+    --primary-hover: var(--brand-primary-hover);
+    --primary-foreground: var(--brand-primary-foreground);
+    --primary-soft: var(--brand-primary-soft);
+    --primary-soft-text: var(--brand-primary-soft-text);
+    --primary-text: var(--brand-primary-text);
+
+    --central-accent: #df163e;
+    --central-accent-hover: #c11235;
+    --central-accent-soft: #3a1920;
+    --central-accent-text: #fda4af;
+    --central-rail: #0c0c0e;
+    --central-stripe: #fafafa;
+    --central-badge-bg: #fafafa;
+    --central-badge-fg: #09090b;
+    --central-badge-dot: #df163e;
+    --central-nav-active-bg: #27272a;
+    --central-nav-active-fg: #fafafa;
+    --central-nav-indicator: #fb7185;
 
     --success: #4ade80;
     --success-soft: #052e16;
@@ -142,6 +164,8 @@
     --neutral: #a1a1aa;
     --neutral-soft: #27272a;
     --neutral-border: #3f3f46;
+
+    --ring: var(--brand-ring);
 
     --background: var(--bg-canvas);
     --foreground: var(--text-primary);
@@ -169,29 +193,23 @@
     --sidebar-ring: var(--ring);
 }
 
-/* Central shell keeps locked violet identity over workspace branding */
+/* Central identity chrome stays locked; brand buttons follow the resolved theme */
 [data-shell='central'] {
-    --primary: var(--central-accent);
-    --primary-hover: var(--central-accent-hover);
-    --primary-soft: var(--central-accent-soft);
-    --primary-soft-text: var(--central-accent-text);
-    --primary-foreground: #ffffff;
-    --ring: var(--central-accent);
     --sidebar: var(--central-rail);
-    --sidebar-primary: var(--central-accent);
-    --sidebar-primary-foreground: #ffffff;
-    --sidebar-accent: var(--central-accent-soft);
-    --sidebar-accent-foreground: var(--central-accent-text);
-    --sidebar-ring: var(--central-accent);
+}
+
+[data-shell='central'] [data-sidebar='menu-button'][data-active='true'] {
+    background: var(--central-nav-active-bg);
+    color: var(--central-nav-active-fg);
+    box-shadow: inset 3px 0 0 var(--central-nav-indicator);
 }
 
 @theme inline {
     --font-sans:
-        'Instrument Sans', ui-sans-serif, system-ui, sans-serif,
-        'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
-        'Noto Color Emoji';
+        'Inter', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji',
+        'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
     --font-mono:
-        ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+        'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
         'Liberation Mono', 'Courier New', monospace;
 
     --color-canvas: var(--bg-canvas);
@@ -205,9 +223,15 @@
     --color-fg-secondary: var(--text-secondary);
     --color-fg-muted: var(--text-muted);
     --color-primary: var(--primary);
+    --color-primary-hover: var(--primary-hover);
     --color-primary-soft: var(--primary-soft);
+    --color-primary-soft-text: var(--primary-soft-text);
+    --color-primary-text: var(--primary-text);
+    --color-accent-brand: var(--brand-accent);
     --color-central: var(--central-accent);
     --color-central-soft: var(--central-accent-soft);
+    --color-central-rail: var(--central-rail);
+    --color-central-stripe: var(--central-stripe);
     --color-success: var(--success);
     --color-warning: var(--warning);
     --color-danger: var(--danger);
@@ -263,6 +287,15 @@
     :focus-visible {
         outline: 2px solid var(--ring);
         outline-offset: 2px;
+    }
+}
+
+@utility scrollbar-none {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+
+    &::-webkit-scrollbar {
+        display: none;
     }
 }
 

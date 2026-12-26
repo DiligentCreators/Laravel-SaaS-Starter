@@ -13,7 +13,7 @@ class ThemePresets
      */
     public function defaults(): array
     {
-        return $this->for(ThemePreset::Indigo);
+        return $this->for(ThemePreset::DiligentRed);
     }
 
     /**
@@ -24,12 +24,13 @@ class ThemePresets
     public function for(ThemePreset $preset): array
     {
         return match ($preset) {
+            ThemePreset::DiligentRed => $this->tokens('diligent-red', '#df163e', '#0ea5e9', '#df163e', '#38bdf8'),
             ThemePreset::Indigo => $this->tokens('indigo', '#4f46e5', '#0ea5e9', '#6366f1', '#38bdf8'),
             ThemePreset::Emerald => $this->tokens('emerald', '#059669', '#0ea5e9', '#10b981', '#38bdf8'),
             ThemePreset::Amber => $this->tokens('amber', '#d97706', '#0ea5e9', '#f59e0b', '#38bdf8'),
-            ThemePreset::Rose => $this->tokens('rose', '#e11d48', '#0ea5e9', '#fb7185', '#38bdf8'),
             ThemePreset::Sky => $this->tokens('sky', '#0284c7', '#0ea5e9', '#38bdf8', '#7dd3fc'),
             ThemePreset::Slate => $this->tokens('slate', '#334155', '#0ea5e9', '#94a3b8', '#38bdf8'),
+            ThemePreset::Rose => $this->tokens('rose', '#e11d48', '#0ea5e9', '#fb7185', '#38bdf8'),
         };
     }
 
@@ -50,7 +51,14 @@ class ThemePresets
                 'light' => $tokens['light'],
                 'dark' => $tokens['dark'],
             ];
-        }, ThemePreset::cases());
+        }, [
+            ThemePreset::DiligentRed,
+            ThemePreset::Indigo,
+            ThemePreset::Emerald,
+            ThemePreset::Amber,
+            ThemePreset::Sky,
+            ThemePreset::Slate,
+        ]);
     }
 
     /**

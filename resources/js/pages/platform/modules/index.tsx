@@ -1,7 +1,11 @@
 import { Form, Head } from '@inertiajs/react';
+import { useRef, useState } from 'react';
+import { ConfirmDialog } from '@/components/confirm-dialog';
 import Heading from '@/components/heading';
+import { SettingSwitch } from '@/components/setting-switch';
 import { StatusBadge } from '@/components/status-badge';
 import { Button } from '@/components/ui/button';
+import { moduleIcon } from '@/lib/module-icons';
 import { index, update } from '@/routes/platform/modules';
 
 type ModuleCard = {
@@ -22,6 +26,10 @@ type Props = {
 };
 
 export default function PlatformModulesIndex({ modules }: Props) {
+    const formRef = useRef<HTMLFormElement | null>(null);
+    const allowDisableRef = useRef(false);
+    const [confirmOpen, setConfirmOpen] = useState(false);
+
     return (
         <>
             <Head title="Modules" />
@@ -34,35 +42,61 @@ export default function PlatformModulesIndex({ modules }: Props) {
 
                 <Form
                     {...update.form()}
-                    className="flex max-w-3xl flex-col gap-4"
+                    className="flex flex-col gap-4"
+                    onSubmit={(event) => {
+                        formRef.current = event.currentTarget;
+
+                        if (allowDisableRef.current) {
+                            allowDisableRef.current = false;
+
+                            return;
+                        }
+
+                        const form = event.currentTarget;
+                        const disabling = modules.filter((module) => {
+                            if (!module.enabled || module.locked) {
+                                return false;
+                            }
+
+                            const field = form.elements.namedItem(
+                                `modules[${module.key}]`,
+                            );
+
+                            return (
+                                field instanceof HTMLInputElement &&
+                                field.value !== '1'
+                            );
+                        });
+
+                        if (disabling.length > 0) {
+                            event.preventDefault();
+                            setConfirmOpen(true);
+                        }
+                    }}
                 >
                     {({ processing }) => (
                         <>
-                            <div className="grid gap-3">
-                                {modules.map((module) => (
-                                    <label
-                                        key={module.key}
-                                        className="flex items-start gap-3 rounded-lg border p-4"
-                                    >
-                                        <input
-                                            type="hidden"
-                                            name={`modules[${module.key}]`}
-                                            value="0"
-                                            disabled={module.locked}
-                                        />
-                                        <input
-                                            type="checkbox"
-                                            name={`modules[${module.key}]`}
-                                            value="1"
-                                            defaultChecked={module.enabled}
-                                            disabled={module.locked}
-                                            className="mt-1"
-                                        />
-                                        <span className="flex-1">
-                                            <span className="flex flex-wrap items-center gap-2">
-                                                <span className="font-medium">
-                                                    {module.label}
-                                                </span>
+                            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                                {modules.map((module) => {
+                                    const Icon = moduleIcon(module.key);
+
+                                    return (
+                                        <article
+                                            key={module.key}
+                                            className="flex flex-col gap-3 rounded-xl border p-4"
+                                        >
+                                            <div className="flex items-start gap-3">
+                                                <div className="flex size-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                                                    <Icon className="size-5" />
+                                                </div>
+                                                <div className="min-w-0 flex-1">
+                                                    <h2 className="font-semibold">
+                                                        {module.label}
+                                                    </h2>
+                                                    <p className="font-mono text-[11px] text-muted-foreground">
+                                                        {module.key}
+                                                    </p>
+                                                </div>
                                                 <StatusBadge
                                                     status={
                                                         module.enabled
@@ -75,22 +109,32 @@ export default function PlatformModulesIndex({ modules }: Props) {
                                                             : 'Disabled'
                                                     }
                                                 />
-                                            </span>
-                                            <span className="mt-1 block text-sm text-muted-foreground">
+                                            </div>
+                                            <p className="text-sm text-muted-foreground">
                                                 {module.description}
-                                            </span>
-                                            <span className="mt-1 block font-mono text-xs text-muted-foreground">
-                                                {module.key}
-                                                {' · '}
-                                                {
-                                                    module.activeWorkspaces
-                                                } of{' '}
-                                                {module.workspaceCount}{' '}
-                                                workspaces active
-                                            </span>
-                                        </span>
-                                    </label>
-                                ))}
+                                            </p>
+                                            <p className="text-sm">
+                                                Enabled in{' '}
+                                                {module.activeWorkspaces}{' '}
+                                                {module.activeWorkspaces === 1
+                                                    ? 'workspace'
+                                                    : 'workspaces'}
+                                            </p>
+                                            <SettingSwitch
+                                                id={`module-${module.key}`}
+                                                name={`modules[${module.key}]`}
+                                                defaultChecked={module.enabled}
+                                                disabled={module.locked}
+                                                label="Globally enabled"
+                                                description={
+                                                    module.locked
+                                                        ? 'This module stays on.'
+                                                        : 'Turn this module on or off for every workspace.'
+                                                }
+                                            />
+                                        </article>
+                                    );
+                                })}
                             </div>
                             <div>
                                 <Button disabled={processing}>
@@ -101,15 +145,28 @@ export default function PlatformModulesIndex({ modules }: Props) {
                     )}
                 </Form>
             </div>
+
+            <ConfirmDialog
+                open={confirmOpen}
+                onOpenChange={setConfirmOpen}
+                title="Disable modules globally?"
+                description="Disabled modules stay stored and can be turned back on later. Existing workspace data is kept."
+                confirmLabel="Disable modules"
+                destructive
+                onConfirm={() => {
+                    allowDisableRef.current = true;
+                    formRef.current?.requestSubmit();
+                }}
+            />
         </>
     );
 }
 
-PlatformModulesIndex.layout = {
+PlatformModulesIndex.layout = () => ({
     breadcrumbs: [
         {
             title: 'Modules',
             href: index(),
         },
     ],
-};
+});

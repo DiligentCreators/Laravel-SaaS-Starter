@@ -135,11 +135,46 @@ test('product settings require a product name and identification mode', function
         ->assertRedirect(route('platform.settings', ['tab' => 'general']))
         ->assertSessionHasErrors([
             'product_name' => 'Enter the product name.',
-            'identification' => 'Choose a tenant identification mode.',
+            'identification' => 'Choose a workspace routing mode.',
             'central_domain' => 'Enter the central domain.',
             'domain_verification_prefix' => 'Enter the domain verification prefix.',
             'cashier_currency' => 'Enter the billing currency.',
             'sms_driver' => 'Choose an SMS driver.',
+        ]);
+});
+
+test('changing the workspace routing mode requires typing SWITCH', function () {
+    $admin = User::factory()->platformAdmin()->create();
+
+    $this
+        ->actingAs($admin)
+        ->from(route('platform.settings', ['tab' => 'routing']))
+        ->put(route('platform.product.update'), [
+            'product_name' => 'Demo SaaS',
+            'identification' => TenantIdentification::Subdomain->value,
+            'central_domain' => 'laravel-saas-starter.test',
+            'domain_verification_prefix' => '_dc-foundation',
+            'modules' => [
+                'billing' => '1',
+                'branches' => '1',
+                'files' => '1',
+                'notifications' => '1',
+                'audit' => '1',
+                'api' => '1',
+                'platform' => '1',
+                'domains' => '0',
+                'socialite' => '0',
+                'sms' => '0',
+                'support' => '0',
+                'realtime' => '0',
+            ],
+            'sms_driver' => 'log',
+            'cashier_currency' => 'usd',
+            'demo_enabled' => '0',
+        ])
+        ->assertRedirect(route('platform.settings', ['tab' => 'routing']))
+        ->assertSessionHasErrors([
+            'confirm_routing' => 'Type SWITCH to confirm the workspace routing mode change.',
         ]);
 });
 
@@ -174,7 +209,7 @@ test('invalid tenant identification is rejected', function () {
         ])
         ->assertRedirect(route('platform.settings', ['tab' => 'general']))
         ->assertSessionHasErrors([
-            'identification' => 'Choose a supported tenant identification mode.',
+            'identification' => 'Choose a supported workspace routing mode.',
         ]);
 });
 

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Platform;
 
+use App\Audit\AuditActionLabels;
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\Team;
@@ -62,11 +63,13 @@ class AuditLogController extends Controller
             ->through(fn (AuditLog $log) => [
                 'id' => $log->id,
                 'action' => $log->action,
+                'actionLabel' => AuditActionLabels::label($log->action),
                 'isImpersonation' => str_starts_with($log->action, 'platform.impersonation.'),
                 'actor' => $log->user?->name,
                 'actorEmail' => $log->user?->email,
                 'tenant' => $log->tenant?->name,
                 'tenantSlug' => $log->tenant?->slug,
+                'target' => $log->tenant === null ? 'Central' : $log->tenant->name,
                 'properties' => $this->safeProperties($log->properties ?? []),
                 'createdAt' => $log->created_at?->toIso8601String(),
             ]);

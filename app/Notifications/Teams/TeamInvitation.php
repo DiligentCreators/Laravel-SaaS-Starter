@@ -2,6 +2,7 @@
 
 namespace App\Notifications\Teams;
 
+use App\Mail\Contracts\UsesWorkspaceMailer;
 use App\Models\TeamInvitation as TeamInvitationModel;
 use App\Notifications\Concerns\RespectsMailDelivery;
 use Illuminate\Bus\Queueable;
@@ -9,7 +10,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
-class TeamInvitation extends Notification implements ShouldQueue
+class TeamInvitation extends Notification implements ShouldQueue, UsesWorkspaceMailer
 {
     use Queueable;
     use RespectsMailDelivery;

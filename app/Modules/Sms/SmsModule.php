@@ -18,7 +18,7 @@ class SmsModule extends Module
 
     public function description(): string
     {
-        return 'SMS sender skeleton for product code.';
+        return 'Send text messages from the product.';
     }
 
     public function category(): string

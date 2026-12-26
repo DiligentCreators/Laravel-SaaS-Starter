@@ -93,11 +93,11 @@ export default function BranchesIndex({ branches, canManageBranches }: Props) {
     );
 }
 
-BranchesIndex.layout = {
+BranchesIndex.layout = () => ({
     breadcrumbs: [
         {
             title: 'Branches',
             href: index(),
         },
     ],
-};
+});

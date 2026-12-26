@@ -66,10 +66,12 @@ class EmailLogController extends Controller
                 'to' => collect($log->to)->pluck('address')->implode(', '),
                 'subject' => $log->subject,
                 'createdAt' => $log->created_at?->toIso8601String(),
+                'sentAt' => ($log->sent_at ?? $log->created_at)?->toIso8601String(),
             ]);
 
         return Inertia::render('email-logs/index', [
             'teamSlug' => $current_team->slug,
+            'teamName' => $current_team->name,
             'logs' => $logs,
             'filters' => [
                 'status' => $filters['status'] ?? '',

@@ -1,13 +1,19 @@
 import { Head, Link } from '@inertiajs/react';
+import { Activity } from 'lucide-react';
 import Heading from '@/components/heading';
+import { EmptyState } from '@/components/empty-state';
+import { PlatformKpiStrip } from '@/components/platform-kpi-strip';
 import { Button } from '@/components/ui/button';
+import { RelativeTime } from '@/components/relative-time';
+import { eventLabel } from '@/lib/event-labels';
 import { overview } from '@/routes/platform';
 import { index as auditLogsIndex } from '@/routes/platform/audit-logs';
 import { create, index as tenantsIndex } from '@/routes/platform/tenants';
 
-type Activity = {
+type ActivityItem = {
     id: number;
     action: string;
+    actionLabel?: string;
     actor: string | null;
     tenant: string | null;
     createdAt: string | null;
@@ -21,54 +27,25 @@ type Props = {
         users: number;
         enabledModules: number;
         installedModules?: number;
+        disabledModules?: number;
         mailHealth?: number;
         mailSent?: number;
         mailFailed?: number;
         events24h?: number;
+        lastEventAt?: string | null;
+        lastEventAction?: string | null;
+        lastEventLabel?: string | null;
     };
     enabledModules: string[];
-    recentActivity: Activity[];
-    billing: {
-        subscriptions: {
-            active: number;
-            total: number;
-            statuses: Record<string, number>;
-        };
-        invoices: {
-            total: number;
-            paid: number;
-            open: number;
-            overdue: number;
-            revenue_minor: number;
-        };
-        topPlans: Array<{ name: string; slug: string; workspaces: number }>;
-        topModules: Array<{
-            key: string;
-            name: string;
-            enabledWorkspaces: number;
-        }>;
-    };
+    recentActivity: ActivityItem[];
+    billing: unknown;
 };
 
 export default function PlatformOverview({
     stats,
     enabledModules,
     recentActivity,
-    billing,
 }: Props) {
-    const cards = [
-        { label: 'Workspaces', value: stats.tenants },
-        { label: 'Active', value: stats.activeTenants },
-        { label: 'Suspended', value: stats.suspendedTenants },
-        { label: 'Users', value: stats.users },
-        {
-            label: 'Modules',
-            value: `${stats.enabledModules}/${stats.installedModules ?? stats.enabledModules}`,
-        },
-        { label: 'Mail health', value: `${stats.mailHealth ?? 100}%` },
-        { label: 'Events 24h', value: stats.events24h ?? 0 },
-    ];
-
     return (
         <>
             <Head title="Overview" />
@@ -77,9 +54,12 @@ export default function PlatformOverview({
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                     <Heading
                         title="Overview"
-                        description="Central counts and the latest platform activity"
+                        description="Platform health at a glance."
                     />
                     <div className="flex flex-wrap gap-2">
+                        <Button variant="outline" asChild>
+                            <Link href={auditLogsIndex()}>View Audit Logs</Link>
+                        </Button>
                         <Button variant="outline" asChild>
                             <Link href={tenantsIndex()}>Workspaces</Link>
                         </Button>
@@ -89,72 +69,26 @@ export default function PlatformOverview({
                     </div>
                 </div>
 
-                <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-                    {cards.map((card) => (
-                        <div key={card.label} className="rounded-lg border p-4">
-                            <div className="text-sm text-muted-foreground">
-                                {card.label}
-                            </div>
-                            <div className="mt-2 text-2xl font-semibold">
-                                {card.value}
-                            </div>
-                        </div>
-                    ))}
-                </div>
-
-                <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-                    <div className="rounded-lg border p-4">
-                        <div className="text-sm text-muted-foreground">
-                            Active subscriptions
-                        </div>
-                        <div className="mt-2 text-2xl font-semibold">
-                            {billing.subscriptions.active}
-                        </div>
-                        <div className="text-sm text-muted-foreground">
-                            {Object.entries(
-                                billing.subscriptions.statuses ?? {},
-                            )
-                                .map(([status, count]) => `${count} ${status}`)
-                                .join(' · ') || 'No statuses yet'}
-                        </div>
-                    </div>
-                    <div className="rounded-lg border p-4">
-                        <div className="text-sm text-muted-foreground">
-                            Invoices
-                        </div>
-                        <div className="mt-2 text-2xl font-semibold">
-                            {billing.invoices.total}
-                        </div>
-                        <div className="text-sm text-muted-foreground">
-                            {billing.invoices.paid} paid ·{' '}
-                            {billing.invoices.open} open ·{' '}
-                            {billing.invoices.overdue} overdue
-                        </div>
-                        <div className="text-sm text-muted-foreground">
-                            Revenue{' '}
-                            {(billing.invoices.revenue_minor / 100).toFixed(2)}
-                        </div>
-                    </div>
-                    <div className="rounded-lg border p-4">
-                        <div className="text-sm text-muted-foreground">
-                            Top plan
-                        </div>
-                        <div className="mt-2 text-2xl font-semibold">
-                            {billing.topPlans[0]?.name ?? 'None'}
-                        </div>
-                    </div>
-                    <div className="rounded-lg border p-4">
-                        <div className="text-sm text-muted-foreground">
-                            Top module
-                        </div>
-                        <div className="mt-2 text-2xl font-semibold">
-                            {billing.topModules[0]?.name ?? 'None'}
-                        </div>
-                    </div>
-                </div>
+                <PlatformKpiStrip
+                    kpis={{
+                        tenants: stats.tenants,
+                        activeTenants: stats.activeTenants,
+                        suspendedTenants: stats.suspendedTenants,
+                        enabledModules: stats.enabledModules,
+                        installedModules:
+                            stats.installedModules ?? stats.enabledModules,
+                        disabledModules: stats.disabledModules,
+                        mailHealth: stats.mailHealth ?? 100,
+                        mailSent: stats.mailSent ?? 0,
+                        mailFailed: stats.mailFailed ?? 0,
+                        events24h: stats.events24h ?? 0,
+                        lastEventAt: stats.lastEventAt,
+                        lastEventLabel: stats.lastEventLabel,
+                    }}
+                />
 
                 <div className="grid gap-6 lg:grid-cols-2">
-                    <section className="space-y-3 rounded-lg border p-4">
+                    <section className="space-y-3 rounded-xl border p-4">
                         <Heading
                             variant="small"
                             title="Enabled modules"
@@ -178,37 +112,54 @@ export default function PlatformOverview({
                         )}
                     </section>
 
-                    <section className="space-y-3 rounded-lg border p-4">
+                    <section className="space-y-3 rounded-xl border p-4">
                         <div className="flex items-center justify-between gap-2">
                             <Heading
                                 variant="small"
                                 title="Recent activity"
-                                description="Latest Central and tenant audit events"
+                                description="Latest Central and workspace events"
                             />
                             <Button variant="outline" size="sm" asChild>
                                 <Link href={auditLogsIndex()}>View all</Link>
                             </Button>
                         </div>
                         {recentActivity.length === 0 ? (
-                            <p className="text-sm text-muted-foreground">
-                                No platform activity has been recorded yet.
-                            </p>
+                            <EmptyState
+                                icon={Activity}
+                                title="No activity yet"
+                                description="Platform events will appear here as operators make changes."
+                            />
                         ) : (
-                            <ul className="space-y-3">
+                            <ul className="divide-y">
                                 {recentActivity.map((event) => (
                                     <li
                                         key={event.id}
-                                        className="rounded-md border p-3"
+                                        className="flex items-start justify-between gap-3 py-3"
                                     >
-                                        <div className="font-medium">
-                                            {event.action}
+                                        <div>
+                                            <div
+                                                className="font-medium"
+                                                title={event.action}
+                                            >
+                                                {eventLabel(
+                                                    event.action,
+                                                    event.actionLabel,
+                                                )}
+                                                <span className="sr-only">
+                                                    {event.action}
+                                                </span>
+                                            </div>
+                                            <div className="text-sm text-muted-foreground">
+                                                {event.actor ?? 'System'}
+                                                {event.tenant
+                                                    ? ` · ${event.tenant}`
+                                                    : ' · Central'}
+                                            </div>
                                         </div>
-                                        <div className="text-sm text-muted-foreground">
-                                            {event.actor ?? 'System'}
-                                            {event.tenant
-                                                ? ` · ${event.tenant}`
-                                                : ' · Central'}
-                                        </div>
+                                        <RelativeTime
+                                            className="shrink-0 text-sm text-muted-foreground"
+                                            value={event.createdAt}
+                                        />
                                     </li>
                                 ))}
                             </ul>
@@ -220,11 +171,11 @@ export default function PlatformOverview({
     );
 }
 
-PlatformOverview.layout = {
+PlatformOverview.layout = () => ({
     breadcrumbs: [
         {
             title: 'Overview',
             href: overview(),
         },
     ],
-};
+});

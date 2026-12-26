@@ -17,7 +17,7 @@ class LogOutgoingMail
     public function handle(MessageSending|MessageSent $event): void
     {
         if ($event instanceof MessageSending) {
-            $this->emailLogger->recordSending($event->message);
+            $this->emailLogger->recordSending($event->message, $event->data);
 
             return;
         }

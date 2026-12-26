@@ -3,20 +3,29 @@
 namespace App\Http\Controllers\Settings;
 
 use App\Audit\AuditLogger;
+use App\Branding\BrandAssetUrls;
+use App\Enums\MailDelivery as MailDeliveryMode;
+use App\Enums\MailDriver;
 use App\Enums\ThemeMode;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\UpdateTeamSettingsRequest;
 use App\Http\Requests\Settings\UpdateTeamThemeRequest;
+use App\Mail\TeamMailSettings;
 use App\Models\Team;
 use App\Models\TenantDomain;
+use App\Models\WorkspaceWebhook;
+use App\Models\WorkspaceWebhookDelivery;
 use App\Modules\ModuleManager;
+use App\Routing\TenantUrl;
 use App\Support\Product;
 use App\Theme\ThemePresets;
 use App\Theme\ThemeResolver;
 use App\Theme\ThemeTokens;
+use App\Webhooks\WorkspaceWebhookEvents;
 use DateTimeZone;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -28,6 +37,10 @@ class TeamSettingsController extends Controller
         private ThemeTokens $tokens,
         private ThemePresets $presets,
         private ModuleManager $modules,
+        private BrandAssetUrls $brandAssets,
+        private TenantUrl $tenantUrl,
+        private TeamMailSettings $teamMailSettings,
+        private WorkspaceWebhookEvents $webhookEvents,
     ) {}
 
     /**
@@ -39,7 +52,7 @@ class TeamSettingsController extends Controller
             || $request->user()->hasWorkspacePermission($current_team, 'settings.edit'), 403);
 
         $tab = $request->string('tab')->toString();
-        $allowedTabs = ['general', 'appearance', 'modules'];
+        $allowedTabs = ['general', 'appearance', 'mail', 'integrations', 'modules'];
 
         if (Product::moduleEnabled('domains')) {
             $allowedTabs[] = 'domains';
@@ -49,12 +62,63 @@ class TeamSettingsController extends Controller
             $tab = 'general';
         }
 
+        $canEdit = $request->user()->hasWorkspacePermission($current_team, 'settings.edit');
+
+        $current_team->refresh();
+
         return Inertia::render('tenant-settings/edit', [
             'tab' => $tab,
             'workspace' => [
                 'name' => $current_team->name,
                 'slug' => $current_team->slug,
+                'url' => $this->tenantUrl->to($current_team, ''),
+                'logoUrl' => app(BrandAssetUrls::class)->workspaceLogoUrl($current_team),
+                'canEditLogo' => $canEdit,
+                'canRename' => $request->user()->can('update', $current_team),
             ],
+            'mailOverrideAllowed' => $this->teamMailSettings->overridesAllowed(),
+            'mail' => [
+                'settings' => $this->teamMailSettings->formState($current_team),
+                'mailers' => collect(MailDriver::cases())->map(fn (MailDriver $driver) => [
+                    'value' => $driver->value,
+                    'label' => $driver->label(),
+                ])->values(),
+                'deliveries' => collect(MailDeliveryMode::cases())->map(fn (MailDeliveryMode $delivery) => [
+                    'value' => $delivery->value,
+                    'label' => $delivery->label(),
+                ])->values(),
+                'canEdit' => $canEdit,
+            ],
+            'webhooks' => WorkspaceWebhook::query()
+                ->where('team_id', $current_team->id)
+                ->orderBy('id')
+                ->get()
+                ->map(fn (WorkspaceWebhook $webhook) => [
+                    'id' => $webhook->id,
+                    'url' => $webhook->url,
+                    'description' => $webhook->description,
+                    'events' => $webhook->events,
+                    'isActive' => $webhook->is_active,
+                    'secretLastFour' => $webhook->secret_last_four,
+                    'lastDeliveryStatus' => $webhook->last_delivery_status,
+                    'lastDeliveryCode' => $webhook->last_delivery_code,
+                    'lastDeliveryAt' => $webhook->last_delivery_at?->toIso8601String(),
+                    'deliveries' => $webhook->deliveries()
+                        ->latest()
+                        ->limit(20)
+                        ->get()
+                        ->map(fn (WorkspaceWebhookDelivery $delivery) => [
+                            'id' => $delivery->id,
+                            'event' => $delivery->event,
+                            'status' => $delivery->status,
+                            'responseCode' => $delivery->response_code,
+                            'durationMs' => $delivery->duration_ms,
+                            'createdAt' => $delivery->created_at?->toIso8601String(),
+                        ]),
+                ]),
+            'webhookEvents' => $this->webhookEvents->options(),
+            'revealedWebhookSecret' => $request->session()->get('webhookSecret'),
+            'canEditWebhooks' => $canEdit,
             'modules' => $this->modules->workspaceModuleState($current_team),
             'canManageModules' => $request->user()->hasWorkspacePermission($current_team, 'modules.manage'),
             'settings' => [
@@ -88,6 +152,22 @@ class TeamSettingsController extends Controller
                 'canEdit' => $request->user()->hasWorkspacePermission($current_team, 'settings.edit'),
             ],
             'presets' => $this->presets->options(),
+            'otherWorkspaces' => $request->user()->teams()
+                ->where('teams.id', '!=', $current_team->id)
+                ->orderBy('name')
+                ->get()
+                ->map(fn (Team $team) => [
+                    'id' => $team->id,
+                    'name' => $team->name,
+                    'slug' => $team->slug,
+                    'themeSource' => $this->themes->allowsWorkspaceOverride()
+                        && $team->theme_mode === ThemeMode::Custom
+                        ? 'custom'
+                        : 'inherit',
+                    'accentColor' => $this->themes->accentFor($team),
+                    'logoUrl' => $this->brandAssets->workspaceLogoUrl($team),
+                ])
+                ->values(),
         ]);
     }
 
@@ -98,14 +178,33 @@ class TeamSettingsController extends Controller
     {
         abort_unless($request->user()->hasWorkspacePermission($current_team, 'settings.edit'), 403);
 
-        $current_team->forceFill($request->safe()->only(['timezone', 'locale']))->save();
+        $attributes = $request->safe()->only(['timezone', 'locale']);
+
+        if ($request->filled('name') && $request->user()->can('update', $current_team)) {
+            Gate::authorize('update', $current_team);
+            $slug = $current_team->slug;
+            $current_team->forceFill([
+                'name' => $request->validated('name'),
+                'timezone' => $attributes['timezone'],
+                'locale' => $attributes['locale'],
+            ])->save();
+
+            if ($current_team->slug !== $slug) {
+                $current_team->forceFill(['slug' => $slug])->save();
+            }
+        } else {
+            $current_team->forceFill($attributes)->save();
+        }
 
         $this->auditLogger->record(
             $request->user(),
             $current_team,
             'team.settings.updated',
             $current_team,
-            $request->safe()->only(['timezone', 'locale']),
+            [
+                ...$attributes,
+                'name' => $current_team->name,
+            ],
         );
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Team settings updated.')]);
@@ -144,6 +243,9 @@ class TeamSettingsController extends Controller
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Workspace theme saved.')]);
 
-        return to_route('team-settings.edit', $current_team);
+        return to_route('team-settings.edit', [
+            'current_team' => $current_team,
+            'tab' => 'appearance',
+        ]);
     }
 }

@@ -18,7 +18,7 @@ class SupportModule extends Module
 
     public function description(): string
     {
-        return 'Authenticated team support requests.';
+        return 'Send support requests from signed-in members.';
     }
 
     public function category(): string

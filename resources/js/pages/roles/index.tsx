@@ -1,11 +1,13 @@
 import { Head, router, usePage } from '@inertiajs/react';
-import { Lock, Plus } from 'lucide-react';
+import { ChevronDown, ChevronRight, Lock, Plus } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Switch } from '@/components/ui/switch';
+import { moduleIcon } from '@/lib/module-icons';
 import {
     Dialog,
     DialogContent,
@@ -71,6 +73,33 @@ type Props = {
 
 const ACTIONS = ['view', 'create', 'edit', 'delete'] as const;
 
+function roleIdFromUrl(url: string): number | null {
+    try {
+        const value = new URL(url, 'http://localhost').searchParams.get('role');
+        const parsed = value === null ? Number.NaN : Number(value);
+
+        return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+    } catch {
+        return null;
+    }
+}
+
+function sameRoleId(
+    left: number | string | null | undefined,
+    right: number | string | null | undefined,
+): boolean {
+    if (
+        left === null ||
+        left === undefined ||
+        right === null ||
+        right === undefined
+    ) {
+        return false;
+    }
+
+    return Number(left) === Number(right);
+}
+
 function toggleWithDependencies(
     current: string[],
     key: string,
@@ -103,12 +132,20 @@ export default function RolesIndex({
     groups,
     canManageRoles,
 }: Props) {
-    const { currentTeam } = usePage().props;
+    const page = usePage();
+    const { currentTeam } = page.props;
     const teamSlug = currentTeam?.slug ?? '';
+    const urlRoleId = roleIdFromUrl(page.url);
+    const [activeRoleId, setActiveRoleId] = useState<number | null>(
+        urlRoleId ?? selectedRoleId,
+    );
     const selected =
-        roles.find((role) => role.id === selectedRoleId) ?? roles[0];
+        roles.find((role) =>
+            sameRoleId(role.id, activeRoleId ?? urlRoleId ?? selectedRoleId),
+        ) ?? roles[0];
     const [draft, setDraft] = useState<string[]>(selected?.permissions ?? []);
     const [showKeys, setShowKeys] = useState(false);
+    const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
     const [filter, setFilter] = useState('');
     const [createOpen, setCreateOpen] = useState(false);
     const [renameOpen, setRenameOpen] = useState(false);
@@ -119,8 +156,25 @@ export default function RolesIndex({
     const savingRef = useRef(false);
 
     useEffect(() => {
+        setActiveRoleId(urlRoleId ?? selectedRoleId);
+    }, [selectedRoleId, urlRoleId]);
+
+    useEffect(() => {
         setDraft(selected?.permissions ?? []);
     }, [selected?.id, selected?.permissions]);
+
+    useEffect(() => {
+        try {
+            setCollapsed(
+                JSON.parse(
+                    window.localStorage.getItem('dc-permission-modules') ??
+                        '{}',
+                ) as Record<string, boolean>,
+            );
+        } catch {
+            setCollapsed({});
+        }
+    }, []);
 
     const dirty = useMemo(() => {
         if (!selected || selected.owner) {
@@ -131,6 +185,29 @@ export default function RolesIndex({
         const current = [...draft].sort().join('|');
 
         return original !== current;
+    }, [draft, selected]);
+
+    const changeCount = useMemo(() => {
+        if (!selected || selected.owner) {
+            return 0;
+        }
+
+        const original = new Set(selected.permissions);
+        const current = new Set(draft);
+        let count = 0;
+
+        original.forEach((key) => {
+            if (!current.has(key)) {
+                count += 1;
+            }
+        });
+        current.forEach((key) => {
+            if (!original.has(key)) {
+                count += 1;
+            }
+        });
+
+        return count;
     }, [draft, selected]);
 
     useEffect(() => {
@@ -174,9 +251,14 @@ export default function RolesIndex({
     const totalCount = visibleKeys.length;
 
     function selectRole(id: number) {
+        setActiveRoleId(id);
+        setDraft(
+            roles.find((role) => sameRoleId(role.id, id))?.permissions ?? [],
+        );
+
         router.get(
-            index.url(teamSlug),
-            { role: id },
+            index.url(teamSlug, { query: { role: id } }),
+            {},
             { preserveState: true, preserveScroll: true },
         );
     }
@@ -232,7 +314,7 @@ export default function RolesIndex({
                         <p className="mb-2 px-2 text-xs font-medium tracking-wide text-muted-foreground uppercase">
                             Roles
                         </p>
-                        <div className="flex gap-2 overflow-x-auto lg:flex-col">
+                        <div className="scrollbar-none flex gap-2 overflow-x-auto lg:flex-col">
                             {roles.map((role) => (
                                 <button
                                     key={role.id}
@@ -240,7 +322,7 @@ export default function RolesIndex({
                                     onClick={() => selectRole(role.id)}
                                     className={cn(
                                         'flex min-h-11 min-w-40 items-center justify-between rounded-lg px-3 py-2 text-left text-sm lg:min-w-0',
-                                        selected?.id === role.id
+                                        sameRoleId(selected?.id, role.id)
                                             ? 'bg-primary/10 text-foreground'
                                             : 'hover:bg-muted',
                                     )}
@@ -383,8 +465,16 @@ export default function RolesIndex({
                                             (item) => item.key,
                                         ),
                                 );
-                                const allOn = groupKeys.every((key) =>
+                                const grantedInGroup = groupKeys.filter((key) =>
                                     selected.owner ? true : draft.includes(key),
+                                ).length;
+                                const allOn =
+                                    groupKeys.length > 0 &&
+                                    grantedInGroup === groupKeys.length;
+                                const partial = grantedInGroup > 0 && !allOn;
+                                const expanded = collapsed[group.key] !== true;
+                                const Icon = moduleIcon(
+                                    group.module ?? group.key,
                                 );
 
                                 return (
@@ -393,22 +483,55 @@ export default function RolesIndex({
                                         className="overflow-hidden rounded-xl border bg-card"
                                     >
                                         <div className="flex items-center justify-between gap-3 border-b px-4 py-3">
-                                            <div>
-                                                <h3 className="font-semibold">
-                                                    {group.label}
-                                                </h3>
-                                                {group.module ? (
-                                                    <p className="font-mono text-xs text-muted-foreground">
-                                                        {group.module}
-                                                    </p>
-                                                ) : null}
-                                            </div>
+                                            <button
+                                                type="button"
+                                                className="flex min-w-0 items-center gap-3 text-left"
+                                                onClick={() => {
+                                                    setCollapsed((current) => {
+                                                        const next = {
+                                                            ...current,
+                                                            [group.key]:
+                                                                expanded,
+                                                        };
+                                                        window.localStorage.setItem(
+                                                            'dc-permission-modules',
+                                                            JSON.stringify(
+                                                                next,
+                                                            ),
+                                                        );
+
+                                                        return next;
+                                                    });
+                                                }}
+                                                aria-expanded={expanded}
+                                            >
+                                                {expanded ? (
+                                                    <ChevronDown className="size-4 shrink-0" />
+                                                ) : (
+                                                    <ChevronRight className="size-4 shrink-0" />
+                                                )}
+                                                <span className="flex size-8 items-center justify-center rounded-md bg-primary/10 text-primary">
+                                                    <Icon className="size-4" />
+                                                </span>
+                                                <span>
+                                                    <h3 className="font-semibold">
+                                                        {group.label}
+                                                    </h3>
+                                                    {showKeys &&
+                                                    group.module ? (
+                                                        <p className="font-mono text-xs text-muted-foreground">
+                                                            {group.module}
+                                                        </p>
+                                                    ) : null}
+                                                </span>
+                                            </button>
                                             {canManageRoles &&
                                             !selected.owner ? (
                                                 <label className="flex items-center gap-2 text-sm">
                                                     Select all
-                                                    <Checkbox
+                                                    <Switch
                                                         checked={allOn}
+                                                        indeterminate={partial}
                                                         onCheckedChange={(
                                                             value,
                                                         ) => {
@@ -423,8 +546,7 @@ export default function RolesIndex({
                                                                             key,
                                                                         ) => {
                                                                             if (
-                                                                                value ===
-                                                                                true
+                                                                                value
                                                                             ) {
                                                                                 next.add(
                                                                                     key,
@@ -449,199 +571,236 @@ export default function RolesIndex({
                                             ) : null}
                                         </div>
 
-                                        <div className="hidden grid-cols-[minmax(0,1fr)_repeat(4,88px)] gap-2 border-b px-4 py-2 text-xs font-medium tracking-wide text-muted-foreground uppercase md:grid">
-                                            <span>Resource</span>
-                                            <span className="text-center">
-                                                View
-                                            </span>
-                                            <span className="text-center">
-                                                Create
-                                            </span>
-                                            <span className="text-center">
-                                                Edit
-                                            </span>
-                                            <span className="text-center">
-                                                Delete
-                                            </span>
-                                        </div>
-
-                                        {group.resources.map((resource) => {
-                                            const custom =
-                                                resource.permissions.filter(
-                                                    (item) =>
-                                                        item.action ===
-                                                        'custom',
-                                                );
-
-                                            return (
+                                        {expanded ? (
+                                            <>
                                                 <div
-                                                    key={resource.key}
-                                                    className="border-b px-4 py-3 last:border-b-0"
+                                                    className={cn(
+                                                        'hidden gap-2 border-b px-4 py-2 text-xs font-medium tracking-wide text-muted-foreground uppercase md:grid',
+                                                        showKeys
+                                                            ? 'grid-cols-[minmax(0,1.4fr)_repeat(4,minmax(8.5rem,1fr))]'
+                                                            : 'grid-cols-[minmax(0,1fr)_repeat(4,88px)]',
+                                                    )}
                                                 >
-                                                    <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_repeat(4,88px)] md:items-center">
-                                                        <div>
-                                                            <p className="font-medium">
-                                                                {resource.label}
-                                                            </p>
-                                                            {resource.description ? (
-                                                                <p className="text-sm text-muted-foreground">
-                                                                    {
-                                                                        resource.description
-                                                                    }
-                                                                </p>
-                                                            ) : null}
-                                                        </div>
-                                                        {ACTIONS.map(
-                                                            (action) => {
-                                                                const permission =
-                                                                    resource.permissions.find(
-                                                                        (
-                                                                            item,
-                                                                        ) =>
-                                                                            item.action ===
-                                                                            action,
-                                                                    );
+                                                    <span>Resource</span>
+                                                    <span className="text-center">
+                                                        View
+                                                    </span>
+                                                    <span className="text-center">
+                                                        Create
+                                                    </span>
+                                                    <span className="text-center">
+                                                        Edit
+                                                    </span>
+                                                    <span className="text-center">
+                                                        Delete
+                                                    </span>
+                                                </div>
 
-                                                                if (
-                                                                    !permission
-                                                                ) {
-                                                                    return (
-                                                                        <div
-                                                                            key={
-                                                                                action
-                                                                            }
-                                                                            className="hidden text-center text-muted-foreground md:block"
-                                                                        >
-                                                                            —
-                                                                        </div>
-                                                                    );
+                                                {group.resources.map(
+                                                    (resource) => {
+                                                        const custom =
+                                                            resource.permissions.filter(
+                                                                (item) =>
+                                                                    item.action ===
+                                                                    'custom',
+                                                            );
+
+                                                        return (
+                                                            <div
+                                                                key={
+                                                                    resource.key
                                                                 }
-
-                                                                const checked =
-                                                                    selected.owner ||
-                                                                    draft.includes(
-                                                                        permission.key,
-                                                                    );
-
-                                                                return (
-                                                                    <label
-                                                                        key={
-                                                                            permission.key
-                                                                        }
-                                                                        className="flex items-center gap-2 md:justify-center"
-                                                                    >
-                                                                        <Checkbox
-                                                                            checked={
-                                                                                checked
-                                                                            }
-                                                                            disabled={
-                                                                                !canManageRoles ||
-                                                                                selected.owner
-                                                                            }
-                                                                            onCheckedChange={(
-                                                                                value,
-                                                                            ) =>
-                                                                                setDraft(
-                                                                                    (
-                                                                                        current,
-                                                                                    ) =>
-                                                                                        toggleWithDependencies(
-                                                                                            current,
-                                                                                            permission.key,
-                                                                                            value ===
-                                                                                                true,
-                                                                                            resource.permissions,
-                                                                                        ),
-                                                                                )
-                                                                            }
-                                                                            aria-label={
-                                                                                permission.label
-                                                                            }
-                                                                        />
-                                                                        <span className="text-sm md:hidden">
+                                                                className="border-b px-4 py-3 last:border-b-0"
+                                                            >
+                                                                <div
+                                                                    className={cn(
+                                                                        'grid gap-3 md:items-start',
+                                                                        showKeys
+                                                                            ? 'md:grid-cols-[minmax(0,1.4fr)_repeat(4,minmax(8.5rem,1fr))]'
+                                                                            : 'md:grid-cols-[minmax(0,1fr)_repeat(4,88px)] md:items-center',
+                                                                    )}
+                                                                >
+                                                                    <div>
+                                                                        <p className="font-medium">
                                                                             {
-                                                                                permission.label
+                                                                                resource.label
                                                                             }
-                                                                        </span>
-                                                                        {showKeys ? (
-                                                                            <span className="hidden font-mono text-[11px] text-muted-foreground md:inline">
+                                                                        </p>
+                                                                        {resource.description ? (
+                                                                            <p className="text-sm text-muted-foreground">
                                                                                 {
-                                                                                    permission.key
+                                                                                    resource.description
                                                                                 }
-                                                                            </span>
+                                                                            </p>
                                                                         ) : null}
-                                                                    </label>
-                                                                );
-                                                            },
-                                                        )}
-                                                    </div>
-                                                    {custom.length > 0 ? (
-                                                        <div className="mt-3 flex flex-wrap gap-2">
-                                                            {custom.map(
-                                                                (
-                                                                    permission,
-                                                                ) => {
-                                                                    const checked =
-                                                                        selected.owner ||
-                                                                        draft.includes(
-                                                                            permission.key,
-                                                                        );
-
-                                                                    return (
-                                                                        <button
-                                                                            key={
-                                                                                permission.key
-                                                                            }
-                                                                            type="button"
-                                                                            disabled={
-                                                                                !canManageRoles ||
-                                                                                selected.owner
-                                                                            }
-                                                                            onClick={() =>
-                                                                                setDraft(
+                                                                        {showKeys ? (
+                                                                            <p className="font-mono text-[11px] text-muted-foreground">
+                                                                                {
+                                                                                    resource.key
+                                                                                }
+                                                                            </p>
+                                                                        ) : null}
+                                                                    </div>
+                                                                    {ACTIONS.map(
+                                                                        (
+                                                                            action,
+                                                                        ) => {
+                                                                            const permission =
+                                                                                resource.permissions.find(
                                                                                     (
-                                                                                        current,
+                                                                                        item,
                                                                                     ) =>
-                                                                                        toggleWithDependencies(
-                                                                                            current,
-                                                                                            permission.key,
-                                                                                            !checked,
-                                                                                            resource.permissions,
-                                                                                        ),
-                                                                                )
+                                                                                        item.action ===
+                                                                                        action,
+                                                                                );
+
+                                                                            if (
+                                                                                !permission
+                                                                            ) {
+                                                                                return (
+                                                                                    <div
+                                                                                        key={
+                                                                                            action
+                                                                                        }
+                                                                                        className="hidden text-center text-muted-foreground md:block"
+                                                                                    >
+                                                                                        —
+                                                                                    </div>
+                                                                                );
                                                                             }
-                                                                            className={cn(
-                                                                                'rounded-full border px-3 py-1 text-xs',
-                                                                                checked
-                                                                                    ? 'border-primary bg-primary/10'
-                                                                                    : 'text-muted-foreground',
-                                                                            )}
-                                                                            aria-pressed={
-                                                                                checked
-                                                                            }
-                                                                            aria-label={
-                                                                                permission.label
-                                                                            }
-                                                                        >
-                                                                            {
-                                                                                permission.label
-                                                                            }
-                                                                            {showKeys ? (
-                                                                                <span className="ml-1 font-mono">
-                                                                                    {
+
+                                                                            const checked =
+                                                                                selected.owner ||
+                                                                                draft.includes(
+                                                                                    permission.key,
+                                                                                );
+
+                                                                            return (
+                                                                                <label
+                                                                                    key={
                                                                                         permission.key
                                                                                     }
-                                                                                </span>
-                                                                            ) : null}
-                                                                        </button>
-                                                                    );
-                                                                },
-                                                            )}
-                                                        </div>
-                                                    ) : null}
-                                                </div>
-                                            );
-                                        })}
+                                                                                    className="flex min-w-0 flex-col items-start gap-1 md:items-center"
+                                                                                >
+                                                                                    <span className="flex items-center gap-2 md:justify-center">
+                                                                                        <Checkbox
+                                                                                            checked={
+                                                                                                checked
+                                                                                            }
+                                                                                            disabled={
+                                                                                                !canManageRoles ||
+                                                                                                selected.owner
+                                                                                            }
+                                                                                            onCheckedChange={(
+                                                                                                value,
+                                                                                            ) =>
+                                                                                                setDraft(
+                                                                                                    (
+                                                                                                        current,
+                                                                                                    ) =>
+                                                                                                        toggleWithDependencies(
+                                                                                                            current,
+                                                                                                            permission.key,
+                                                                                                            value ===
+                                                                                                                true,
+                                                                                                            resource.permissions,
+                                                                                                        ),
+                                                                                                )
+                                                                                            }
+                                                                                            aria-label={
+                                                                                                permission.label
+                                                                                            }
+                                                                                            className="size-5"
+                                                                                        />
+                                                                                        <span className="text-sm md:hidden">
+                                                                                            {
+                                                                                                permission.label
+                                                                                            }
+                                                                                        </span>
+                                                                                    </span>
+                                                                                    {showKeys ? (
+                                                                                        <span className="max-w-full font-mono text-[11px] leading-tight break-all text-muted-foreground md:text-center">
+                                                                                            {
+                                                                                                permission.key
+                                                                                            }
+                                                                                        </span>
+                                                                                    ) : null}
+                                                                                </label>
+                                                                            );
+                                                                        },
+                                                                    )}
+                                                                </div>
+                                                                {custom.length >
+                                                                0 ? (
+                                                                    <div className="mt-3 flex flex-wrap gap-2">
+                                                                        {custom.map(
+                                                                            (
+                                                                                permission,
+                                                                            ) => {
+                                                                                const checked =
+                                                                                    selected.owner ||
+                                                                                    draft.includes(
+                                                                                        permission.key,
+                                                                                    );
+
+                                                                                return (
+                                                                                    <button
+                                                                                        key={
+                                                                                            permission.key
+                                                                                        }
+                                                                                        type="button"
+                                                                                        disabled={
+                                                                                            !canManageRoles ||
+                                                                                            selected.owner
+                                                                                        }
+                                                                                        onClick={() =>
+                                                                                            setDraft(
+                                                                                                (
+                                                                                                    current,
+                                                                                                ) =>
+                                                                                                    toggleWithDependencies(
+                                                                                                        current,
+                                                                                                        permission.key,
+                                                                                                        !checked,
+                                                                                                        resource.permissions,
+                                                                                                    ),
+                                                                                            )
+                                                                                        }
+                                                                                        className={cn(
+                                                                                            'rounded-full border px-3 py-1 text-xs',
+                                                                                            checked
+                                                                                                ? 'border-primary bg-primary/10'
+                                                                                                : 'text-muted-foreground',
+                                                                                        )}
+                                                                                        aria-pressed={
+                                                                                            checked
+                                                                                        }
+                                                                                        aria-label={
+                                                                                            permission.label
+                                                                                        }
+                                                                                    >
+                                                                                        {
+                                                                                            permission.label
+                                                                                        }
+                                                                                        {showKeys ? (
+                                                                                            <span className="ml-1 font-mono">
+                                                                                                {
+                                                                                                    permission.key
+                                                                                                }
+                                                                                            </span>
+                                                                                        ) : null}
+                                                                                    </button>
+                                                                                );
+                                                                            },
+                                                                        )}
+                                                                    </div>
+                                                                ) : null}
+                                                            </div>
+                                                        );
+                                                    },
+                                                )}
+                                            </>
+                                        ) : null}
                                     </div>
                                 );
                             })}
@@ -654,7 +813,9 @@ export default function RolesIndex({
                 <div className="fixed right-0 bottom-0 left-0 z-20 border-t bg-background/95 p-4 shadow-lg md:left-[var(--sidebar-width,0px)]">
                     <div className="mx-auto flex max-w-5xl items-center justify-between gap-3">
                         <p className="text-sm">
-                            You have unsaved permission changes
+                            You have unsaved permission changes · {changeCount}{' '}
+                            {changeCount === 1 ? 'change' : 'changes'} in{' '}
+                            {selected?.name}
                         </p>
                         <div className="flex gap-2">
                             <Button

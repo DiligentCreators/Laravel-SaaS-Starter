@@ -14,6 +14,7 @@ declare module '@inertiajs/core' {
         sharedPageProps: {
             name: string;
             product: Product;
+            moduleFlags: Product['modules'];
             central?: {
                 prefix: string;
                 url: string;
@@ -32,6 +33,11 @@ declare module '@inertiajs/core' {
                 ready: boolean;
             };
             theme: SharedTheme;
+            app: {
+                logoUrl: string | null;
+                logoDarkUrl: string | null;
+                faviconUrl: string;
+            };
             shell: 'central' | 'tenant' | 'public';
             navigation: {
                 shell: 'central' | 'tenant' | 'public';

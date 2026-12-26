@@ -32,8 +32,31 @@ test('authenticated users still see public pages in the public shell', function 
         ->assertInertia(fn (Assert $page) => $page
             ->component($component)
             ->where('shell', 'public')
+            ->where('navigation.shell', 'public')
             ->where('navigation.showWorkspaceSwitcher', false)
-            ->where('auth.user.id', $user->id));
+            ->where('auth.user.id', $user->id)
+            ->where('currentTeam.id', $user->currentTeam?->id));
+})->with([
+    ['home', 'welcome'],
+    ['privacy', 'privacy'],
+    ['terms', 'terms'],
+    ['contact', 'contact'],
+]);
+
+test('platform admins still see public pages in the public shell', function (string $route, string $component) {
+    $admin = User::factory()->platformAdmin()->create();
+
+    $this
+        ->actingAs($admin)
+        ->get(route($route))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component($component)
+            ->where('shell', 'public')
+            ->where('navigation.shell', 'public')
+            ->where('navigation.showWorkspaceSwitcher', false)
+            ->where('isPlatformAdmin', true)
+            ->where('auth.user.id', $admin->id));
 })->with([
     ['home', 'welcome'],
     ['privacy', 'privacy'],
@@ -51,8 +74,9 @@ test('the html document uses the project favicon instead of the laravel icon', f
     $svg = file_get_contents(public_path('favicon.svg'));
 
     expect($svg)
-        ->toContain('#4F46E5')
-        ->not->toContain('#FF2D20');
+        ->toContain('#DF163E')
+        ->not->toContain('#FF2D20')
+        ->not->toContain('#4F46E5');
 });
 
 test('platform admins can open the settings hub and modules catalog', function () {
@@ -67,6 +91,7 @@ test('platform admins can open the settings hub and modules catalog', function (
             ->where('tab', 'mail')
             ->where('shell', 'central')
             ->where('navigation.showWorkspaceSwitcher', false)
+            ->where('moduleFlags.notifications', true)
             ->has('mail.settings')
             ->missing('mail.settings.smtp_password'));
 
@@ -131,6 +156,7 @@ test('workspace members can open team and staff with shared tenant navigation', 
             ->where('shell', 'tenant')
             ->where('navigation.shell', 'tenant')
             ->where('navigation.showWorkspaceSwitcher', true)
+            ->where('moduleFlags.notifications', true)
             ->has('members'));
 });
 

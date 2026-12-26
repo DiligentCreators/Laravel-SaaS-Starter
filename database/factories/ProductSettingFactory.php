@@ -65,6 +65,7 @@ class ProductSettingFactory extends Factory
             'demo_enabled' => false,
             'theme' => null,
             'allow_workspace_theme_override' => true,
+            'allow_workspace_mail_override' => false,
         ];
     }
 

@@ -18,6 +18,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read User|null $user
+ * @property-read Team|null $tenant
  */
 #[Fillable(['team_id', 'user_id', 'action', 'subject_type', 'subject_id', 'properties'])]
 class AuditLog extends Model

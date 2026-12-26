@@ -9,6 +9,7 @@ export type Team = {
     roleLabel?: string;
     isCurrent?: boolean;
     accentColor?: string | null;
+    logoUrl?: string | null;
 };
 
 export type MembershipStatus = 'active' | 'suspended';

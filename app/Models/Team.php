@@ -32,6 +32,7 @@ use Laravel\Cashier\Billable;
  * @property string $locale
  * @property ThemeMode $theme_mode
  * @property array<string, mixed>|null $theme
+ * @property string|null $logo_path
  * @property-read Plan|null $plan
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
@@ -174,6 +175,26 @@ class Team extends Model
     public function supportRequests(): HasMany
     {
         return $this->hasMany(SupportRequest::class);
+    }
+
+    /**
+     * Get the workspace mail settings for this team.
+     *
+     * @return HasMany<TeamMailSetting, $this>
+     */
+    public function mailSettings(): HasMany
+    {
+        return $this->hasMany(TeamMailSetting::class);
+    }
+
+    /**
+     * Get the webhook endpoints for this team.
+     *
+     * @return HasMany<WorkspaceWebhook, $this>
+     */
+    public function webhooks(): HasMany
+    {
+        return $this->hasMany(WorkspaceWebhook::class);
     }
 
     /**

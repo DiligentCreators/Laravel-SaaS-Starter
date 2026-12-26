@@ -18,7 +18,7 @@ class RealtimeModule extends Module
 
     public function description(): string
     {
-        return 'Realtime broadcasting through Reverb.';
+        return 'Live updates across the workspace as work happens.';
     }
 
     public function category(): string

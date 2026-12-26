@@ -1,7 +1,7 @@
 import { Link, usePage } from '@inertiajs/react';
 import { Menu } from 'lucide-react';
 import { useState } from 'react';
-import AppLogoIcon from '@/components/app-logo-icon';
+import AppLogo from '@/components/app-logo';
 import AppearanceToggleTab from '@/components/appearance-tabs';
 import { Button } from '@/components/ui/button';
 import {
@@ -11,6 +11,7 @@ import {
     SheetTitle,
     SheetTrigger,
 } from '@/components/ui/sheet';
+import { toUrl } from '@/lib/utils';
 import {
     contact,
     dashboard,
@@ -27,35 +28,39 @@ type PublicLayoutProps = {
     compact?: boolean;
 };
 
-const navItems = [
-    { title: 'Home', href: home() },
-    { title: 'Privacy', href: privacy() },
-    { title: 'Terms', href: terms() },
-    { title: 'Contact', href: contact() },
-];
-
 export default function PublicLayout({
     children,
     compact = false,
 }: PublicLayoutProps) {
     const { auth, currentTeam, isPlatformAdmin, name, product } =
         usePage().props;
-    const dashboardUrl = currentTeam ? dashboard(currentTeam.slug) : '/';
+    const dashboardUrl = currentTeam
+        ? dashboard(currentTeam.slug)
+        : isPlatformAdmin
+          ? platformIndex()
+          : '/';
     const [menuOpen, setMenuOpen] = useState(false);
+    const homeUrl = toUrl(home());
+    const navItems = [
+        { title: 'Home', href: home() },
+        { title: 'Features', href: `${homeUrl}#features` },
+        { title: 'Privacy', href: privacy() },
+        { title: 'Terms', href: terms() },
+        { title: 'Contact', href: contact() },
+    ];
 
     return (
         <div
             data-shell="public"
             className="flex min-h-svh flex-col bg-background text-foreground"
         >
-            <header className="border-b">
-                <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-3">
+            <header className="sticky top-0 z-20 border-b bg-background/80 backdrop-blur">
+                <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-4 px-4">
                     <Link
                         href={home()}
                         className="flex items-center gap-2 font-semibold"
                     >
-                        <AppLogoIcon className="size-8 fill-current" />
-                        <span>{name}</span>
+                        <AppLogo />
                     </Link>
 
                     <nav
@@ -95,10 +100,10 @@ export default function PublicLayout({
                         ) : (
                             <>
                                 <Button variant="ghost" asChild>
-                                    <Link href={login()}>Log in</Link>
+                                    <Link href={login()}>Sign in</Link>
                                 </Button>
                                 <Button asChild>
-                                    <Link href={register()}>Register</Link>
+                                    <Link href={register()}>Get started</Link>
                                 </Button>
                             </>
                         )}
@@ -170,7 +175,7 @@ export default function PublicLayout({
                                                     setMenuOpen(false)
                                                 }
                                             >
-                                                Log in
+                                                Sign in
                                             </Link>
                                         </Button>
                                         <Button asChild>
@@ -180,7 +185,7 @@ export default function PublicLayout({
                                                     setMenuOpen(false)
                                                 }
                                             >
-                                                Register
+                                                Get started
                                             </Link>
                                         </Button>
                                     </>
@@ -198,26 +203,55 @@ export default function PublicLayout({
             </main>
 
             <footer className="border-t">
-                <div className="mx-auto flex w-full max-w-6xl flex-col gap-3 px-4 py-6 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
-                    <p>
-                        {name} · {product.vendor}
-                    </p>
-                    <div className="flex flex-wrap gap-4">
+                <div className="mx-auto grid w-full max-w-6xl gap-8 px-4 py-12 sm:grid-cols-2 lg:grid-cols-4">
+                    <div className="space-y-2">
+                        <AppLogo />
+                        <p className="text-sm text-muted-foreground">
+                            A multi-workspace SaaS starter with Central
+                            administration, modules, and workspace settings.
+                        </p>
+                    </div>
+                    <div className="space-y-2 text-sm">
+                        <div className="font-medium">Product</div>
                         <Link
-                            href={privacy()}
-                            className="hover:text-foreground"
+                            href={`${homeUrl}#features`}
+                            className="block text-muted-foreground hover:text-foreground"
                         >
-                            Privacy
+                            Features
                         </Link>
-                        <Link href={terms()} className="hover:text-foreground">
-                            Terms
+                        <Link
+                            href={`${homeUrl}#how-it-works`}
+                            className="block text-muted-foreground hover:text-foreground"
+                        >
+                            How it works
                         </Link>
                         <Link
                             href={contact()}
-                            className="hover:text-foreground"
+                            className="block text-muted-foreground hover:text-foreground"
                         >
                             Contact
                         </Link>
+                    </div>
+                    <div className="space-y-2 text-sm">
+                        <div className="font-medium">Legal</div>
+                        <Link
+                            href={privacy()}
+                            className="block text-muted-foreground hover:text-foreground"
+                        >
+                            Privacy
+                        </Link>
+                        <Link
+                            href={terms()}
+                            className="block text-muted-foreground hover:text-foreground"
+                        >
+                            Terms
+                        </Link>
+                    </div>
+                    <div className="flex items-start justify-between gap-3 sm:col-span-2 lg:col-span-1 lg:flex-col">
+                        <p className="text-sm text-muted-foreground">
+                            © 2026 {name} · {product.vendor}
+                        </p>
+                        <AppearanceToggleTab />
                     </div>
                 </div>
             </footer>

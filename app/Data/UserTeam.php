@@ -13,6 +13,7 @@ readonly class UserTeam
         public ?string $roleLabel,
         public ?bool $isCurrent = null,
         public ?string $accentColor = null,
+        public ?string $logoUrl = null,
     ) {
         //
     }

@@ -1,8 +1,10 @@
 import { Form, Head } from '@inertiajs/react';
 import type { ComponentProps } from 'react';
+import { CopyBox } from '@/components/copy-box';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import { ProductHiddenFields } from '@/components/product-hidden-fields';
+import { StatusBadge } from '@/components/status-badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -40,36 +42,60 @@ type ProductFormSettings = ComponentProps<
     cashier_currency?: string;
 };
 
+type PlanRow = {
+    name: string;
+    slug: string;
+    stripePriceId: string | null;
+    status: string;
+};
+
 type Props = {
     settings: {
         billing_mode: string;
         workspace_price_minor: number;
+        workspace_price?: string;
         module_prices: Record<string, number>;
+        module_prices_major?: Record<string, string>;
         billing_currency: string;
         stripe_key_configured?: boolean;
         stripe_secret_configured?: boolean;
         stripe_webhook_secret_configured?: boolean;
         cashier_currency?: string;
+        stripe_mode?: string | null;
+        stripe_connected?: boolean;
+        webhook_url?: string;
     };
     modes: Mode[];
     modules: ModuleOption[];
-    analytics: Analytics;
+    analytics?: Analytics | null;
+    plans?: PlanRow[];
     embedded?: boolean;
     productSettings?: ProductFormSettings;
 };
 
-function money(minor: number, currency: string): string {
-    return `${(minor / 100).toFixed(2)} ${currency.toUpperCase()}`;
+function majorPrice(
+    major: string | undefined,
+    minor: number | undefined,
+): string {
+    if (major) {
+        return major;
+    }
+
+    return ((minor ?? 0) / 100).toFixed(2);
 }
 
 export default function PlatformBillingIndex({
     settings,
     modes,
     modules,
-    analytics,
+    plans = [],
     embedded = false,
     productSettings,
 }: Props) {
+    const currency = settings.billing_currency.toUpperCase();
+    const connected =
+        settings.stripe_connected ?? settings.stripe_secret_configured;
+
     return (
         <>
             {embedded ? null : <Head title="Billing" />}
@@ -83,154 +109,98 @@ export default function PlatformBillingIndex({
             >
                 {embedded ? null : (
                     <Heading
-                        title="Billing and analytics"
-                        description="Choose how workspaces are charged and review platform revenue"
+                        title="Billing"
+                        description="Review Stripe status, webhook delivery, and workspace prices"
                     />
                 )}
 
-                <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-                    <div className="rounded-lg border p-4">
-                        <div className="text-sm text-muted-foreground">
-                            Active subscriptions
-                        </div>
-                        <div className="mt-2 text-2xl font-semibold">
-                            {analytics.subscriptions.active}
-                        </div>
-                    </div>
-                    <div className="rounded-lg border p-4">
-                        <div className="text-sm text-muted-foreground">
-                            Paid invoices
-                        </div>
-                        <div className="mt-2 text-2xl font-semibold">
-                            {analytics.invoices.paid}
-                        </div>
-                    </div>
-                    <div className="rounded-lg border p-4">
-                        <div className="text-sm text-muted-foreground">
-                            Open invoices
-                        </div>
-                        <div className="mt-2 text-2xl font-semibold">
-                            {analytics.invoices.open}
-                        </div>
-                    </div>
-                    <div className="rounded-lg border p-4">
-                        <div className="text-sm text-muted-foreground">
-                            Revenue
-                        </div>
-                        <div className="mt-2 text-2xl font-semibold">
-                            {money(
-                                analytics.invoices.revenue_minor,
-                                settings.billing_currency,
-                            )}
-                        </div>
-                    </div>
-                </div>
-
-                <section className="grid gap-4 rounded-lg border p-4 lg:grid-cols-2">
-                    <div>
-                        <Heading
-                            variant="small"
-                            title="Subscription status"
-                            description="Cashier subscription counts by status"
-                        />
-                        <ul className="mt-3 space-y-2 text-sm">
-                            {Object.entries(analytics.subscriptions.statuses)
-                                .length === 0 ? (
-                                <li className="text-muted-foreground">
-                                    No subscriptions recorded yet.
-                                </li>
-                            ) : (
-                                Object.entries(
-                                    analytics.subscriptions.statuses,
-                                ).map(([status, count]) => (
-                                    <li
-                                        key={status}
-                                        className="flex justify-between"
-                                    >
-                                        <span className="capitalize">
-                                            {status}
-                                        </span>
-                                        <span>{count}</span>
-                                    </li>
-                                ))
-                            )}
-                        </ul>
-                    </div>
-                    <div>
-                        <Heading
-                            variant="small"
-                            title="Invoice summary"
-                            description="Local invoice totals in minor units"
-                        />
-                        <ul className="mt-3 space-y-2 text-sm">
-                            <li className="flex justify-between">
-                                <span>Total</span>
-                                <span>{analytics.invoices.total}</span>
-                            </li>
-                            <li className="flex justify-between">
-                                <span>Overdue</span>
-                                <span>{analytics.invoices.overdue}</span>
-                            </li>
-                            <li className="flex justify-between">
-                                <span>Open amount</span>
-                                <span>
-                                    {money(
-                                        analytics.invoices.open_minor,
-                                        settings.billing_currency,
-                                    )}
-                                </span>
-                            </li>
-                            <li className="flex justify-between">
-                                <span>Overdue amount</span>
-                                <span>
-                                    {money(
-                                        analytics.invoices.overdue_minor,
-                                        settings.billing_currency,
-                                    )}
-                                </span>
-                            </li>
-                        </ul>
-                    </div>
+                <section className="flex flex-wrap items-center gap-3 rounded-xl border p-4">
+                    <StatusBadge
+                        status={
+                            settings.stripe_mode === 'live'
+                                ? 'active'
+                                : settings.stripe_mode === 'test'
+                                  ? 'pending'
+                                  : 'disabled'
+                        }
+                        label={
+                            settings.stripe_mode === 'live'
+                                ? 'Live mode'
+                                : settings.stripe_mode === 'test'
+                                  ? 'Test mode'
+                                  : 'Mode unknown'
+                        }
+                    />
+                    <StatusBadge
+                        status={connected ? 'enabled' : 'disabled'}
+                        label={connected ? 'Connected' : 'Not configured'}
+                    />
                 </section>
 
-                <section className="grid gap-4 rounded-lg border p-4 lg:grid-cols-2">
-                    <div>
+                {settings.webhook_url ? (
+                    <CopyBox
+                        label="Stripe webhook endpoint"
+                        value={settings.webhook_url}
+                    />
+                ) : null}
+
+                {plans.length > 0 ? (
+                    <section className="space-y-3 rounded-xl border p-4">
                         <Heading
                             variant="small"
-                            title="Top plans"
-                            description="Most-used products across active workspaces"
+                            title="Plans"
+                            description="Stripe price IDs stored for each plan. This list is read-only."
                         />
-                        <ul className="mt-3 space-y-2 text-sm">
-                            {analytics.topPlans.map((plan) => (
-                                <li
-                                    key={plan.slug}
-                                    className="flex justify-between"
-                                >
-                                    <span>{plan.name}</span>
-                                    <span>{plan.workspaces}</span>
-                                </li>
-                            ))}
-                        </ul>
-                    </div>
-                    <div>
-                        <Heading
-                            variant="small"
-                            title="Top modules"
-                            description="Most-enabled modules across tenant workspaces"
-                        />
-                        <ul className="mt-3 space-y-2 text-sm">
-                            {analytics.topModules.map((module) => (
-                                <li
-                                    key={module.key}
-                                    className="flex justify-between"
-                                >
-                                    <span>{module.name}</span>
-                                    <span>{module.enabledWorkspaces}</span>
-                                </li>
-                            ))}
-                        </ul>
-                    </div>
-                </section>
+                        <div className="overflow-x-auto">
+                            <table className="w-full text-sm">
+                                <thead>
+                                    <tr className="border-b text-left text-xs tracking-wide text-muted-foreground uppercase">
+                                        <th className="py-2 pr-3 font-medium">
+                                            Plan
+                                        </th>
+                                        <th className="py-2 pr-3 font-medium">
+                                            Price ID
+                                        </th>
+                                        <th className="py-2 font-medium">
+                                            Status
+                                        </th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {plans.map((plan) => (
+                                        <tr
+                                            key={plan.slug}
+                                            className="border-b last:border-b-0"
+                                        >
+                                            <td className="py-2 pr-3">
+                                                {plan.name}
+                                            </td>
+                                            <td className="py-2 pr-3 font-mono text-xs">
+                                                {plan.stripePriceId ?? '—'}
+                                            </td>
+                                            <td className="py-2">
+                                                <StatusBadge
+                                                    status={
+                                                        plan.status ===
+                                                        'configured'
+                                                            ? 'enabled'
+                                                            : 'pending'
+                                                    }
+                                                    label={
+                                                        plan.status ===
+                                                        'configured'
+                                                            ? 'Configured'
+                                                            : 'Unconfigured'
+                                                    }
+                                                />
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+                ) : null}
 
                 {productSettings ? (
                     <Form
@@ -330,10 +300,15 @@ export default function PlatformBillingIndex({
                 >
                     {({ errors, processing }) => (
                         <>
+                            <input
+                                type="hidden"
+                                name="prices_in_major"
+                                value="1"
+                            />
                             <Heading
                                 variant="small"
                                 title="Billing settings"
-                                description="Prices are stored as integer minor units"
+                                description={`Prices are shown in ${currency}. Saved amounts stay in minor units.`}
                             />
                             <div className="grid gap-2">
                                 <Label htmlFor="billing_mode">
@@ -357,20 +332,25 @@ export default function PlatformBillingIndex({
                                 <InputError message={errors.billing_mode} />
                             </div>
                             <div className="grid gap-2">
-                                <Label htmlFor="workspace_price_minor">
-                                    Workspace price (minor units)
+                                <Label htmlFor="workspace_price">
+                                    Workspace price ({currency})
                                 </Label>
                                 <Input
-                                    id="workspace_price_minor"
-                                    name="workspace_price_minor"
+                                    id="workspace_price"
+                                    name="workspace_price"
                                     type="number"
                                     min={0}
-                                    defaultValue={
-                                        settings.workspace_price_minor
-                                    }
+                                    step="0.01"
+                                    defaultValue={majorPrice(
+                                        settings.workspace_price,
+                                        settings.workspace_price_minor,
+                                    )}
                                 />
                                 <InputError
-                                    message={errors.workspace_price_minor}
+                                    message={
+                                        errors.workspace_price ??
+                                        errors.workspace_price_minor
+                                    }
                                 />
                             </div>
                             <div className="grid gap-2">
@@ -394,18 +374,22 @@ export default function PlatformBillingIndex({
                                         <Label
                                             htmlFor={`module_prices_${module.key}`}
                                         >
-                                            {module.name} price (minor units)
+                                            {module.name} price ({currency})
                                         </Label>
                                         <Input
                                             id={`module_prices_${module.key}`}
                                             name={`module_prices[${module.key}]`}
                                             type="number"
                                             min={0}
-                                            defaultValue={
+                                            step="0.01"
+                                            defaultValue={majorPrice(
+                                                settings.module_prices_major?.[
+                                                    module.key
+                                                ],
                                                 settings.module_prices[
                                                     module.key
-                                                ] ?? 0
-                                            }
+                                                ],
+                                            )}
                                         />
                                     </div>
                                 ))}
@@ -429,11 +413,11 @@ export default function PlatformBillingIndex({
     );
 }
 
-PlatformBillingIndex.layout = {
+PlatformBillingIndex.layout = () => ({
     breadcrumbs: [
         {
             title: 'Billing',
             href: index(),
         },
     ],
-};
+});

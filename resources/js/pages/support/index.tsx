@@ -98,11 +98,11 @@ export default function SupportIndex({ requests }: Props) {
     );
 }
 
-SupportIndex.layout = {
+SupportIndex.layout = () => ({
     breadcrumbs: [
         {
             title: 'Support',
             href: index(),
         },
     ],
-};
+});

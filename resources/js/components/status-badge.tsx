@@ -9,6 +9,8 @@ const tones: Record<string, string> = {
     pending: 'border-warning/30 bg-warning/10 text-warning',
     invited: 'border-warning/30 bg-warning/10 text-warning',
     disabled: 'border-border bg-muted text-muted-foreground',
+    deactivated: 'border-border bg-muted text-muted-foreground',
+    archived: 'border-border bg-muted text-muted-foreground',
 };
 
 export function StatusBadge({

@@ -25,9 +25,38 @@ class UpdateBillingSettingRequest extends FormRequest
      */
     protected function prepareForValidation(): void
     {
-        $this->merge([
+        $merge = [
             'billing_currency' => strtolower((string) $this->input('billing_currency', 'usd')),
-        ]);
+        ];
+
+        if ($this->filled('workspace_price') && ! $this->filled('workspace_price_minor')) {
+            $merge['workspace_price_minor'] = $this->toMinorUnits($this->input('workspace_price'));
+        }
+
+        $modulePrices = $this->input('module_prices');
+        $pricesInMajor = $this->boolean('prices_in_major');
+
+        if (is_array($modulePrices)) {
+            $merge['module_prices'] = collect($modulePrices)
+                ->map(function (mixed $price) use ($pricesInMajor): mixed {
+                    if ($pricesInMajor || is_float($price) || (is_string($price) && str_contains($price, '.'))) {
+                        return $this->toMinorUnits($price);
+                    }
+
+                    return $price;
+                })
+                ->all();
+        }
+
+        $this->merge($merge);
+    }
+
+    /**
+     * Convert a major-unit amount into stored minor units.
+     */
+    private function toMinorUnits(mixed $amount): int
+    {
+        return (int) round(((float) $amount) * 100);
     }
 
     /**

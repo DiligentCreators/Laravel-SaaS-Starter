@@ -39,6 +39,39 @@ function applyBrandTheme(theme?: { css?: string }): void {
     }
 }
 
+function bootstrapUrlDefaultsFromDocument(): void {
+    if (typeof document === 'undefined') {
+        return;
+    }
+
+    const script = document.querySelector(
+        'script[data-page][type="application/json"]',
+    );
+    const raw =
+        script?.textContent ?? document.getElementById('app')?.dataset.page;
+
+    if (!raw) {
+        return;
+    }
+
+    try {
+        const page = JSON.parse(raw) as {
+            props?: {
+                central?: { prefix?: string };
+                currentTeam?: { slug?: string } | null;
+            };
+        };
+
+        if (page.props) {
+            syncUrlDefaults(page.props);
+        }
+    } catch {
+        // withApp still sets defaults before the first client render.
+    }
+}
+
+bootstrapUrlDefaultsFromDocument();
+
 router.on('navigate', (event) => {
     syncUrlDefaults(event.detail.page.props);
     applyBrandTheme(
@@ -78,7 +111,7 @@ void createInertiaApp({
         );
     },
     progress: {
-        color: '#4F46E5',
+        color: '#DF163E',
     },
 });
 

@@ -1,5 +1,5 @@
 import { Link, router, usePage } from '@inertiajs/react';
-import { Check, ChevronsUpDown, Plus, Shield, Users } from 'lucide-react';
+import { Check, ChevronsUpDown, Plus, Shield } from 'lucide-react';
 import CreateTeamModal from '@/components/create-team-modal';
 import { Button } from '@/components/ui/button';
 import {
@@ -10,7 +10,7 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { useIsMobile } from '@/hooks/use-mobile';
+import { WorkspaceAvatar } from '@/components/workspace-avatar';
 import { overview } from '@/routes/platform';
 import { switchMethod } from '@/routes/teams';
 import type { Team } from '@/types';
@@ -21,7 +21,6 @@ type TeamSwitcherProps = {
 
 export function TeamSwitcher({ inHeader = false }: TeamSwitcherProps) {
     const page = usePage();
-    const isMobile = useIsMobile();
     const currentTeam = page.props.currentTeam;
     const teams = page.props.teams ?? [];
     const isPlatformAdmin = page.props.isPlatformAdmin ?? false;
@@ -40,14 +39,15 @@ export function TeamSwitcher({ inHeader = false }: TeamSwitcherProps) {
                     className={
                         inHeader
                             ? 'h-8 gap-1 px-2'
-                            : 'w-full justify-start px-2 has-[>svg]:px-2 data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground'
+                            : 'h-auto w-full justify-start px-2 py-1.5 has-[>svg]:px-2 data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground'
                     }
                 >
-                    <Users
+                    <WorkspaceAvatar
+                        team={currentTeam}
                         className={
                             inHeader
-                                ? 'hidden'
-                                : 'hidden size-4 shrink-0 group-data-[collapsible=icon]:block'
+                                ? 'size-6'
+                                : 'group-data-[collapsible=icon]:size-8'
                         }
                     />
                     <div
@@ -85,9 +85,9 @@ export function TeamSwitcher({ inHeader = false }: TeamSwitcherProps) {
                         ? 'w-56'
                         : 'w-(--radix-dropdown-menu-trigger-width) min-w-56 rounded-lg'
                 }
-                side={inHeader ? undefined : isMobile ? 'bottom' : 'right'}
-                align={inHeader ? 'end' : 'start'}
-                sideOffset={inHeader ? undefined : 4}
+                side="bottom"
+                align="start"
+                sideOffset={4}
             >
                 <DropdownMenuLabel className="text-xs text-muted-foreground">
                     Workspaces
@@ -103,14 +103,7 @@ export function TeamSwitcher({ inHeader = false }: TeamSwitcherProps) {
                         }
                         onSelect={() => switchTeam(team)}
                     >
-                        <span
-                            className="flex size-6 items-center justify-center rounded-md text-[10px] font-semibold text-white"
-                            style={{
-                                backgroundColor: team.accentColor ?? '#4F46E5',
-                            }}
-                        >
-                            {team.name.slice(0, 2).toUpperCase()}
-                        </span>
+                        <WorkspaceAvatar team={team} className="size-6" />
                         <span className="grid">
                             <span>{team.name}</span>
                             <span className="text-xs text-muted-foreground">

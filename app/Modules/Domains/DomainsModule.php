@@ -18,7 +18,7 @@ class DomainsModule extends Module
 
     public function description(): string
     {
-        return 'Subdomain and custom domain resolution.';
+        return 'Connect a subdomain or custom domain.';
     }
 
     public function category(): string

@@ -86,6 +86,24 @@ test('platform admins can view billing analytics and save billing settings', fun
         ->and($settings?->workspace_price_minor)->toBe(2000)
         ->and($settings?->module_prices['billing'])->toBe(500);
 
+    $this
+        ->actingAs($admin)
+        ->put(route('platform.billing.update'), [
+            'billing_mode' => 'hybrid',
+            'workspace_price' => '19.00',
+            'prices_in_major' => '1',
+            'module_prices' => [
+                'billing' => '5.00',
+            ],
+            'billing_currency' => 'usd',
+        ])
+        ->assertRedirect(route('platform.billing.index'));
+
+    $settings = ProductSetting::query()->first();
+
+    expect($settings?->workspace_price_minor)->toBe(1900)
+        ->and($settings?->module_prices['billing'])->toBe(500);
+
     $this->assertDatabaseHas('audit_logs', [
         'user_id' => $admin->id,
         'action' => 'platform.billing.settings.updated',

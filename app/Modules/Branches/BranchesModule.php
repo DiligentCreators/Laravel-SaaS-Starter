@@ -18,7 +18,7 @@ class BranchesModule extends Module
 
     public function description(): string
     {
-        return 'Team branches and branch membership.';
+        return 'Organize the workspace into branches and members.';
     }
 
     public function category(): string

@@ -1,12 +1,18 @@
 import { Form, Head, router } from '@inertiajs/react';
 import { useState } from 'react';
 import { ConfirmDialog } from '@/components/confirm-dialog';
+import { CopyBox } from '@/components/copy-box';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import { PageTabs } from '@/components/page-tabs';
+import { SettingSwitch } from '@/components/setting-switch';
 import { StatusBadge } from '@/components/status-badge';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
+import { RelativeTime } from '@/components/relative-time';
+import { WorkspaceAvatar } from '@/components/workspace-avatar';
+import { eventLabel } from '@/lib/event-labels';
+import { formatDate } from '@/lib/relative-time';
 import { store as impersonate } from '@/routes/platform/impersonation';
 import {
     index,
@@ -31,6 +37,7 @@ type StatusOption = {
 type Activity = {
     id: number;
     action: string;
+    actionLabel?: string;
     actor: string | null;
     createdAt: string | null;
 };
@@ -46,6 +53,12 @@ type Props = {
         isPersonal: boolean;
         timezone: string;
         locale: string;
+        url?: string;
+        createdAt?: string | null;
+        logoUrl?: string | null;
+        membersCount?: number;
+        enabledModulesCount?: number;
+        owner?: { name: string; email: string } | null;
     };
     plan: {
         name: string;
@@ -139,66 +152,185 @@ export default function PlatformTenantShow({
                 <PageTabs tabs={tabs} active={tab} />
 
                 {tab === 'overview' ? (
-                    <Form
-                        {...status.form({ team: tenant.slug })}
-                        className="flex max-w-xl flex-col gap-4 rounded-lg border p-4"
-                    >
-                        {({ errors, processing }) => (
-                            <>
-                                <div className="grid gap-2">
-                                    <Label htmlFor="status">Status</Label>
-                                    <select
-                                        id="status"
-                                        name="status"
-                                        value={selectedStatus}
-                                        onChange={(event) =>
-                                            setSelectedStatus(
-                                                event.target.value,
-                                            )
-                                        }
-                                        className="h-9 rounded-md border border-input bg-transparent px-3 text-sm"
-                                    >
-                                        <option value={tenant.status}>
-                                            {tenant.statusLabel}
-                                        </option>
-                                        {availableStatuses
-                                            .filter(
-                                                (option) =>
-                                                    option.value !==
-                                                    tenant.status,
-                                            )
-                                            .map((option) => (
-                                                <option
-                                                    key={option.value}
-                                                    value={option.value}
-                                                >
-                                                    {option.label}
-                                                </option>
-                                            ))}
-                                    </select>
-                                    <InputError message={errors.status} />
+                    <div className="grid gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+                        <section className="space-y-4 rounded-xl border p-5">
+                            <div className="flex items-start gap-3">
+                                <WorkspaceAvatar
+                                    team={{
+                                        name: tenant.name,
+                                        logoUrl: tenant.logoUrl,
+                                    }}
+                                    className="size-12"
+                                />
+                                <div>
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        <h2 className="text-lg font-semibold">
+                                            {tenant.name}
+                                        </h2>
+                                        <StatusBadge
+                                            status={tenant.status}
+                                            label={tenant.statusLabel}
+                                        />
+                                    </div>
+                                    <p className="text-sm text-muted-foreground">
+                                        {plan?.name ?? 'No plan'} ·{' '}
+                                        {tenant.timezone} · {tenant.locale}
+                                    </p>
+                                </div>
+                            </div>
+                            <dl className="grid gap-3 sm:grid-cols-2">
+                                <div>
+                                    <dt className="text-xs tracking-wide text-muted-foreground uppercase">
+                                        Owner
+                                    </dt>
+                                    <dd className="text-sm">
+                                        {tenant.owner
+                                            ? `${tenant.owner.name} · ${tenant.owner.email}`
+                                            : 'No owner assigned'}
+                                    </dd>
                                 </div>
                                 <div>
-                                    {selectedStatus === 'suspended' &&
-                                    tenant.status !== 'suspended' ? (
-                                        <Button
-                                            type="button"
-                                            disabled={processing}
-                                            onClick={() =>
-                                                setPendingStatus(selectedStatus)
-                                            }
-                                        >
-                                            Update status
-                                        </Button>
-                                    ) : (
-                                        <Button disabled={processing}>
-                                            Update status
-                                        </Button>
-                                    )}
+                                    <dt className="text-xs tracking-wide text-muted-foreground uppercase">
+                                        Created
+                                    </dt>
+                                    <dd className="text-sm">
+                                        {tenant.createdAt
+                                            ? formatDate(tenant.createdAt)
+                                            : '—'}
+                                    </dd>
                                 </div>
-                            </>
-                        )}
-                    </Form>
+                                <div>
+                                    <dt className="text-xs tracking-wide text-muted-foreground uppercase">
+                                        Members
+                                    </dt>
+                                    <dd className="text-sm tabular-nums">
+                                        {tenant.membersCount ?? members.length}
+                                    </dd>
+                                </div>
+                                <div>
+                                    <dt className="text-xs tracking-wide text-muted-foreground uppercase">
+                                        Enabled modules
+                                    </dt>
+                                    <dd className="text-sm tabular-nums">
+                                        {tenant.enabledModulesCount ??
+                                            modules.filter(
+                                                (module) => module.enabled,
+                                            ).length}
+                                    </dd>
+                                </div>
+                            </dl>
+                            {tenant.url ? (
+                                <CopyBox
+                                    label="Workspace URL"
+                                    value={tenant.url}
+                                />
+                            ) : null}
+                            <Form
+                                {...status.form({ team: tenant.slug })}
+                                className="flex max-w-xl flex-col gap-4 rounded-lg border p-4"
+                            >
+                                {({ errors, processing }) => (
+                                    <>
+                                        <div className="grid gap-2">
+                                            <Label htmlFor="status">
+                                                Status
+                                            </Label>
+                                            <select
+                                                id="status"
+                                                name="status"
+                                                value={selectedStatus}
+                                                onChange={(event) =>
+                                                    setSelectedStatus(
+                                                        event.target.value,
+                                                    )
+                                                }
+                                                className="h-9 rounded-md border border-input bg-transparent px-3 text-sm"
+                                            >
+                                                <option value={tenant.status}>
+                                                    {tenant.statusLabel}
+                                                </option>
+                                                {availableStatuses
+                                                    .filter(
+                                                        (option) =>
+                                                            option.value !==
+                                                            tenant.status,
+                                                    )
+                                                    .map((option) => (
+                                                        <option
+                                                            key={option.value}
+                                                            value={option.value}
+                                                        >
+                                                            {option.label}
+                                                        </option>
+                                                    ))}
+                                            </select>
+                                            <InputError
+                                                message={errors.status}
+                                            />
+                                        </div>
+                                        <div>
+                                            {selectedStatus === 'suspended' &&
+                                            tenant.status !== 'suspended' ? (
+                                                <Button
+                                                    type="button"
+                                                    disabled={processing}
+                                                    onClick={() =>
+                                                        setPendingStatus(
+                                                            selectedStatus,
+                                                        )
+                                                    }
+                                                >
+                                                    Update status
+                                                </Button>
+                                            ) : (
+                                                <Button disabled={processing}>
+                                                    Update status
+                                                </Button>
+                                            )}
+                                        </div>
+                                    </>
+                                )}
+                            </Form>
+                        </section>
+                        <section className="space-y-3 rounded-xl border p-5">
+                            <Heading
+                                variant="small"
+                                title="Recent activity"
+                                description="Latest events recorded for this workspace"
+                            />
+                            {activity.length === 0 ? (
+                                <p className="text-sm text-muted-foreground">
+                                    No activity has been recorded for this
+                                    workspace.
+                                </p>
+                            ) : (
+                                activity.slice(0, 5).map((event) => (
+                                    <div
+                                        key={event.id}
+                                        className="border-b py-2 last:border-b-0"
+                                    >
+                                        <div className="font-medium">
+                                            {eventLabel(
+                                                event.action,
+                                                event.actionLabel,
+                                            )}
+                                        </div>
+                                        <div className="text-sm text-muted-foreground">
+                                            {event.actor ?? 'System'}
+                                            {event.createdAt ? (
+                                                <>
+                                                    {' · '}
+                                                    <RelativeTime
+                                                        value={event.createdAt}
+                                                    />
+                                                </>
+                                            ) : null}
+                                        </div>
+                                    </div>
+                                ))
+                            )}
+                        </section>
+                    </div>
                 ) : null}
 
                 {tab === 'modules' ? (
@@ -210,44 +342,27 @@ export default function PlatformTenantShow({
                             <>
                                 <Heading
                                     title="Modules"
-                                    description="Turn a globally enabled module off for this tenant. Globally disabled modules stay locked off."
+                                    description="Turn a globally enabled module off for this workspace. Globally disabled modules stay locked off."
                                 />
                                 <div className="space-y-3">
                                     {modules.map((module) => (
-                                        <label
+                                        <SettingSwitch
                                             key={module.key}
-                                            className="flex items-start gap-3 rounded-md border p-3"
-                                        >
-                                            <input
-                                                type="hidden"
-                                                name={`modules[${module.key}]`}
-                                                value="0"
-                                                disabled={module.locked}
-                                            />
-                                            <input
-                                                type="checkbox"
-                                                name={`modules[${module.key}]`}
-                                                value="1"
-                                                defaultChecked={module.enabled}
-                                                disabled={module.locked}
-                                                className="mt-1"
-                                            />
-                                            <span>
-                                                <span className="font-medium">
-                                                    {module.name}
-                                                </span>
-                                                <span className="block text-sm text-muted-foreground">
-                                                    {module.description}
-                                                    {module.locked
-                                                        ? module.globallyEnabled
-                                                            ? ' Locked on.'
-                                                            : ' Globally disabled.'
-                                                        : module.overridden
-                                                          ? ' Disabled for this tenant.'
-                                                          : ''}
-                                                </span>
-                                            </span>
-                                        </label>
+                                            id={`module-${module.key}`}
+                                            name={`modules[${module.key}]`}
+                                            defaultChecked={module.enabled}
+                                            disabled={module.locked}
+                                            label={module.name}
+                                            description={`${module.description}${
+                                                module.locked
+                                                    ? module.globallyEnabled
+                                                        ? ' Locked on.'
+                                                        : ' Globally disabled.'
+                                                    : module.overridden
+                                                      ? ' Disabled for this workspace.'
+                                                      : ''
+                                            }`}
+                                        />
                                     ))}
                                 </div>
                                 <InputError message={errors.modules} />
@@ -314,13 +429,24 @@ export default function PlatformTenantShow({
                                     className="rounded-lg border p-4"
                                 >
                                     <div className="font-medium">
+                                        {eventLabel(
+                                            event.action,
+                                            event.actionLabel,
+                                        )}
+                                    </div>
+                                    <div className="font-mono text-xs text-muted-foreground">
                                         {event.action}
                                     </div>
                                     <div className="text-sm text-muted-foreground">
                                         {event.actor ?? 'System'}
-                                        {event.createdAt
-                                            ? ` · ${event.createdAt}`
-                                            : ''}
+                                        {event.createdAt ? (
+                                            <>
+                                                {' · '}
+                                                <RelativeTime
+                                                    value={event.createdAt}
+                                                />
+                                            </>
+                                        ) : null}
                                     </div>
                                 </div>
                             ))
@@ -374,7 +500,7 @@ export default function PlatformTenantShow({
     );
 }
 
-PlatformTenantShow.layout = {
+PlatformTenantShow.layout = (props: { tenant?: { slug: string } | null }) => ({
     breadcrumbs: [
         {
             title: 'Workspaces',
@@ -382,7 +508,7 @@ PlatformTenantShow.layout = {
         },
         {
             title: 'Workspace',
-            href: show(),
+            href: props.tenant ? show({ team: props.tenant.slug }) : index(),
         },
     ],
-};
+});

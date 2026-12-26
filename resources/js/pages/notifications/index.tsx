@@ -78,11 +78,11 @@ export default function NotificationsIndex({ notifications }: Props) {
     );
 }
 
-NotificationsIndex.layout = {
+NotificationsIndex.layout = () => ({
     breadcrumbs: [
         {
             title: 'Notifications',
             href: index(),
         },
     ],
-};
+});
